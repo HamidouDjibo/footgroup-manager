@@ -12,7 +12,7 @@ from app.config import settings
 from app.database import get_db
 from app.dependencies import NotAuthenticatedException, get_current_user
 from app.models.user import User
-from app.routers import auth
+from app.routers import auth, players
 from app.templating import templates
 
 APP_DIR = Path(__file__).resolve().parent
@@ -29,12 +29,11 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Middleware de session sécurisée
 app.add_middleware(
     SessionMiddleware,
     secret_key=settings.SECRET_KEY,
     session_cookie="fg_session",
-    max_age=60 * 60 * 24 * 7,  # 7 jours
+    max_age=60 * 60 * 24 * 7,
     same_site="lax",
     https_only=(settings.ENVIRONMENT == "production"),
 )
@@ -47,6 +46,7 @@ async def not_authenticated_handler(request: Request, exc: NotAuthenticatedExcep
 
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 app.include_router(auth.router)
+app.include_router(players.router)
 
 
 @app.get("/", response_class=HTMLResponse)

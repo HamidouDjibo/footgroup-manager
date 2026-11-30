@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ '/players/' ~ player.id if player else '/players' }}" class="text-decoration-none text-muted small">
+        <i class="bi bi-arrow-left me-1"></i> Retour
+    </a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        <div class="card-clean p-4">
+            <h1 class="h4 fw-bold mb-1">
+                {{ "Modifier le joueur" if player else "Ajouter un joueur" }}
+            </h1>
+            <p class="text-muted small mb-4">
+                Seul le nom ou surnom affiché est obligatoire. Vous pourrez compléter les autres informations plus tard.
+            </p>
+
+            {% if error %}
+            <div class="alert alert-danger d-flex align-items-center gap-2 py-2 small" role="alert">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <div>{{ error }}</div>
+            </div>
+            {% endif %}
+
+            <form
+                method="post"
+                action="{{ '/players/' ~ player.id ~ '/edit' if player else '/players/new' }}"
+                enctype="multipart/form-data"
+            >
+                <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label for="display_name" class="form-label fw-semibold small">
+                            Nom ou surnom affiché <span class="text-danger">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="display_name"
+                            name="display_name"
+                            value="{{ form_data.get('display_name', player.display_name if player else '') }}"
+                            placeholder="Ex. Didier D. ou Capitaine Moussa"
+                            required
+                            autofocus
+                        >
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label for="first_name" class="form-label fw-medium small">Prénom</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="first_name"
+                            name="first_name"
+                            value="{{ form_data.get('first_name', player.first_name or '' if player else '') }}"
+                            placeholder="Optionnel"
+                        >
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label for="last_name" class="form-label fw-medium small">Nom de famille</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="last_name"
+                            name="last_name"
+                            value="{{ form_data.get('last_name', player.last_name or '' if player else '') }}"
+                            placeholder="Optionnel"
+                        >
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label for="phone" class="form-label fw-medium small">Numéro de téléphone</label>
+                        <input
+                            type="tel"
+                            class="form-control"
+                            id="phone"
+                            name="phone"
+                            value="{{ form_data.get('phone', player.phone or '' if player else '') }}"
+                            placeholder="Ex. 07 00 00 00 00"
+                        >
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label for="birth_date" class="form-label fw-medium small">Date de naissance</label>
+                        <input
+                            type="date"
+                            class="form-control"
+                            id="birth_date"
+                            name="birth_date"
+                            value="{{ form_data.get('birth_date', player.birth_date.isoformat() if player and player.birth_date else '') }}"
+                        >
+                    </div>
+
+                    <div class="col-12 col-md-4">
+                        <label for="position" class="form-label fw-medium small">Poste de prédilection</label>
+                        {% set cur_pos = form_data.get('position', player.position or '' if player else '') %}
+                        <select class="form-select" id="position" name="position">
+                            <option value="">-- Non précisé --</option>
+                            {% for code, label in positions %}
+                            <option value="{{ code }}" {% if cur_pos == code %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-4">
+                        <label for="strong_foot" class="form-label fw-medium small">Pied fort</label>
+                        {% set cur_foot = form_data.get('strong_foot', player.strong_foot or '' if player else '') %}
+                        <select class="form-select" id="strong_foot" name="strong_foot">
+                            <option value="">-- Non précisé --</option>
+                            {% for code, label in strong_feet %}
+                            <option value="{{ code }}" {% if cur_foot == code %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-4">
+                        <label for="jersey_number" class="form-label fw-medium small">N° de maillot favori</label>
+                        <input
+                            type="number"
+                            min="1"
+                            max="99"
+                            class="form-control"
+                            id="jersey_number"
+                            name="jersey_number"
+                            value="{{ form_data.get('jersey_number', player.jersey_number or '' if player else '') }}"
+                            placeholder="1 à 99"
+                        >
+                    </div>
+
+                    <div class="col-12">
+                        <label for="photo" class="form-label fw-medium small">Photo de profil (JPG, PNG ou WebP — max 5 Mo)</label>
+                        <input
+                            type="file"
+                            class="form-control"
+                            id="photo"
+                            name="photo"
+                            accept="image/jpeg,image/png,image/webp"
+                        >
+                        {% if player and player.photo_url %}
+                        <div class="d-flex align-items-center gap-3 mt-2 p-2 bg-light rounded border">
+                            <img src="{{ player.photo_url }}" alt="Photo actuelle" width="48" height="48" class="rounded-circle object-fit-cover">
+                            <div class="form-check m-0">
+                                <input class="form-check-input" type="checkbox" value="1" id="remove_photo" name="remove_photo">
+                                <label class="form-check-label small text-danger" for="remove_photo">
+                                    Supprimer la photo actuelle
+                                </label>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-12">
+                        <label for="notes" class="form-label fw-medium small">Notes / Remarques</label>
+                        <textarea
+                            class="form-control"
+                            id="notes"
+                            name="notes"
+                            rows="2"
+                            placeholder="Disponibilités habituelles, remarques..."
+                        >{{ form_data.get('notes', player.notes or '' if player else '') }}</textarea>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                    <a href="{{ '/players/' ~ player.id if player else '/players' }}" class="btn btn-light border">Annuler</a>
+                    <button type="submit" class="btn btn-success fw-semibold px-4">
+                        <i class="bi bi-check-lg me-1"></i> {{ "Enregistrer les modifications" if player else "Créer le joueur" }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

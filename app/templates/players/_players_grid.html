@@ -1,0 +1,84 @@
+{% if players %}
+<div class="row g-3">
+    {% for player in players %}
+    <div class="col-12 col-md-6 col-xl-4">
+        <a href="/players/{{ player.id }}" class="text-decoration-none text-reset">
+            <div class="card-clean p-3 h-100 d-flex align-items-center gap-3 {% if not player.is_active %}opacity-75 bg-light{% endif %}">
+                {% if player.photo_url %}
+                <img
+                    src="{{ player.photo_url }}"
+                    alt="{{ player.display_name }}"
+                    class="rounded-circle object-fit-cover border flex-shrink-0"
+                    width="58"
+                    height="58"
+                >
+                {% else %}
+                <div
+                    class="rounded-circle bg-success-subtle text-success fw-bold d-flex align-items-center justify-content-center border border-success-subtle flex-shrink-0"
+                    style="width: 58px; height: 58px; font-size: 1.15rem;"
+                >
+                    {{ player.initials }}
+                </div>
+                {% endif %}
+
+                <div class="flex-grow-1 min-w-0">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="fw-bold text-dark text-truncate">{{ player.display_name }}</span>
+                        {% if player.jersey_number %}
+                        <span class="badge text-bg-dark">#{{ player.jersey_number }}</span>
+                        {% endif %}
+                        {% if not player.is_active %}
+                        <span class="badge text-bg-secondary">Archivé</span>
+                        {% endif %}
+                    </div>
+
+                    {% if player.full_identity != player.display_name %}
+                    <div class="text-muted small text-truncate">{{ player.full_identity }}</div>
+                    {% endif %}
+
+                    <div class="d-flex flex-wrap gap-2 mt-2 small text-muted">
+                        {% if player.position %}
+                        <span class="badge bg-light text-dark border fw-normal">{{ player.position_label }}</span>
+                        {% endif %}
+                        {% if player.strong_foot %}
+                        <span class="badge bg-light text-dark border fw-normal">Pied : {{ player.strong_foot_label }}</span>
+                        {% endif %}
+                        {% if player.phone %}
+                        <span><i class="bi bi-telephone me-1"></i>{{ player.phone }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <i class="bi bi-chevron-right text-muted"></i>
+            </div>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card-clean p-5 text-center">
+    <div class="text-muted mb-2"><i class="bi bi-people fs-1"></i></div>
+    {% if counts.total == 0 %}
+    <h2 class="h6 fw-bold mb-1">Aucun joueur enregistré</h2>
+    <p class="text-muted small mb-3">
+        Commencez par enregistrer les membres de votre groupe de football.
+    </p>
+    <a href="/players/new" class="btn btn-success btn-sm">
+        <i class="bi bi-person-plus-fill me-1"></i> Ajouter un premier joueur
+    </a>
+    {% else %}
+    <h2 class="h6 fw-bold mb-1">Aucun joueur trouvé</h2>
+    <p class="text-muted small mb-3">
+        Aucun membre ne correspond aux critères de recherche actuels.
+    </p>
+    <div class="d-flex justify-content-center gap-2 flex-wrap">
+        <a href="/players" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-counterclockwise me-1"></i> Réinitialiser les filtres
+        </a>
+        <a href="/players/new" class="btn btn-success btn-sm">
+            <i class="bi bi-person-plus-fill me-1"></i> Ajouter un joueur
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endif %}

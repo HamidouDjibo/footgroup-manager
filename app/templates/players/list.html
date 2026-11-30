@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+    <div>
+        <h1 class="h4 fw-bold mb-1">Joueurs du groupe</h1>
+        <p class="text-muted small mb-0">
+            {{ counts.active }} actif{{ 's' if counts.active > 1 else '' }}
+            {% if counts.inactive > 0 %}
+            · {{ counts.inactive }} archivé{{ 's' if counts.inactive > 1 else '' }}
+            {% endif %}
+        </p>
+    </div>
+    <a href="/players/new" class="btn btn-success fw-semibold align-self-start align-self-sm-auto">
+        <i class="bi bi-person-plus-fill me-1"></i> Ajouter un joueur
+    </a>
+</div>
+
+<!-- Barre de recherche et filtres HTMX -->
+<div class="card-clean p-3 mb-4">
+    <form
+        hx-get="/players"
+        hx-target="#players-results"
+        hx-trigger="keyup changed delay:250ms from:#search-input, change from:select"
+        class="row g-2 align-items-center"
+    >
+        <div class="col-12 col-md-5">
+            <div class="input-group">
+                <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                <input
+                    type="search"
+                    id="search-input"
+                    name="q"
+                    value="{{ q }}"
+                    class="form-control border-start-0"
+                    placeholder="Rechercher par nom, surnom ou téléphone..."
+                >
+            </div>
+        </div>
+
+        <div class="col-6 col-md-4">
+            <select name="position" class="form-select" aria-label="Filtrer par poste">
+                <option value="">Tous les postes</option>
+                {% for code, label in positions %}
+                <option value="{{ code }}" {% if selected_position == code %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-6 col-md-3">
+            <select name="status_filter" class="form-select" aria-label="Filtrer par statut">
+                <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Actifs uniquement</option>
+                <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Archivés uniquement</option>
+                <option value="all" {% if status_filter == 'all' %}selected{% endif %}>Tous les joueurs</option>
+            </select>
+        </div>
+    </form>
+</div>
+
+<!-- Zone mise à jour dynamiquement par HTMX -->
+<div id="players-results">
+    {% include "players/_players_grid.html" %}
+</div>
+{% endblock %}

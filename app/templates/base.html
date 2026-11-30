@@ -28,7 +28,7 @@
             <a href="/" class="nav-link {% if active_nav == 'dashboard' %}active{% endif %}">
                 <i class="bi bi-grid-1x2-fill"></i> Tableau de bord
             </a>
-            <a href="#" class="nav-link disabled opacity-50" title="Disponible en Phase 3">
+            <a href="/players" class="nav-link {% if active_nav == 'players' %}active{% endif %}">
                 <i class="bi bi-people-fill"></i> Joueurs
             </a>
             <a href="#" class="nav-link disabled opacity-50" title="Disponible en Phase 4">
@@ -94,7 +94,7 @@
                 </a>
             </div>
             <div class="col">
-                <a href="#" class="nav-item-link opacity-50">
+                <a href="/players" class="nav-item-link {% if active_nav == 'players' %}active{% endif %}">
                     <i class="bi bi-people-fill"></i>
                     <span>Joueurs</span>
                 </a>

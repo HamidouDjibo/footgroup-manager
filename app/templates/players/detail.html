@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <a href="/players" class="text-decoration-none text-muted small">
+        <i class="bi bi-arrow-left me-1"></i> Tous les joueurs
+    </a>
+    <div class="d-flex gap-2">
+        <a href="/players/{{ player.id }}/edit" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-pencil-square me-1"></i> Modifier
+        </a>
+        <form method="post" action="/players/{{ player.id }}/toggle-active" class="m-0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+            {% if player.is_active %}
+            <button type="submit" class="btn btn-outline-warning btn-sm" title="Masquer des sélections sans perdre l'historique">
+                <i class="bi bi-archive me-1"></i> Archiver
+            </button>
+            {% else %}
+            <button type="submit" class="btn btn-outline-success btn-sm">
+                <i class="bi bi-arrow-counterclockwise me-1"></i> Réactiver
+            </button>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Carte d'identité sportive -->
+    <div class="col-12 col-lg-5">
+        <div class="card-clean p-4">
+            <div class="d-flex align-items-center gap-3 mb-4">
+                {% if player.photo_url %}
+                <img
+                    src="{{ player.photo_url }}"
+                    alt="{{ player.display_name }}"
+                    width="84"
+                    height="84"
+                    class="rounded-circle object-fit-cover border"
+                >
+                {% else %}
+                <div
+                    class="rounded-circle bg-success-subtle text-success fw-bold d-flex align-items-center justify-content-center border border-success-subtle"
+                    style="width: 84px; height: 84px; font-size: 1.75rem;"
+                >
+                    {{ player.initials }}
+                </div>
+                {% endif %}
+
+                <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <h1 class="h4 fw-bold mb-0">{{ player.display_name }}</h1>
+                        {% if player.jersey_number %}
+                        <span class="badge text-bg-dark">#{{ player.jersey_number }}</span>
+                        {% endif %}
+                    </div>
+                    {% if player.full_identity != player.display_name %}
+                    <div class="text-muted small">{{ player.full_identity }}</div>
+                    {% endif %}
+                    <div class="mt-1">
+                        {% if player.is_active %}
+                        <span class="badge bg-success-subtle text-success">Membre actif</span>
+                        {% else %}
+                        <span class="badge text-bg-secondary">Archivé</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <ul class="list-group list-group-flush small">
+                <li class="list-group-item px-0 d-flex justify-content-between">
+                    <span class="text-muted">Poste de prédilection</span>
+                    <span class="fw-semibold">{{ player.position_label }}</span>
+                </li>
+                <li class="list-group-item px-0 d-flex justify-content-between">
+                    <span class="text-muted">Pied fort</span>
+                    <span class="fw-semibold">{{ player.strong_foot_label }}</span>
+                </li>
+                <li class="list-group-item px-0 d-flex justify-content-between">
+                    <span class="text-muted">Téléphone</span>
+                    <span class="fw-semibold">{{ player.phone or "Non renseigné" }}</span>
+                </li>
+                <li class="list-group-item px-0 d-flex justify-content-between">
+                    <span class="text-muted">Date de naissance</span>
+                    <span class="fw-semibold">
+                        {% if player.birth_date %}
+                        {{ player.birth_date.strftime('%d/%m/%Y') }} ({{ player.age }} ans)
+                        {% else %}
+                        Non renseignée
+                        {% endif %}
+                    </span>
+                </li>
+                {% if player.notes %}
+                <li class="list-group-item px-0">
+                    <div class="text-muted mb-1">Notes</div>
+                    <div class="bg-light p-2 rounded border">{{ player.notes }}</div>
+                </li>
+                {% endif %}
+            </ul>
+
+            <div class="mt-4 pt-3 border-top">
+                <form
+                    method="post"
+                    action="/players/{{ player.id }}/delete"
+                    onsubmit="return confirm('Confirmer la suppression définitive de ce joueur ?');"
+                >
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+                    <button type="submit" class="btn btn-link text-danger text-decoration-none p-0 small">
+                        <i class="bi bi-trash3 me-1"></i> Supprimer définitivement cette fiche
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Encarts évolutifs (Phases 4, 5 et 6) -->
+    <div class="col-12 col-lg-7">
+        <div class="card-clean p-4 mb-3">
+            <h2 class="h6 fw-bold mb-2"><i class="bi bi-bar-chart-fill text-success me-2"></i>Statistiques individuelles</h2>
+            <p class="text-muted small mb-0">
+                Les matchs joués, buts et passes décisives s'afficheront automatiquement ici dès l'activation du module Matchs (Phase 5).
+            </p>
+        </div>
+
+        <div class="card-clean p-4">
+            <h2 class="h6 fw-bold mb-2"><i class="bi bi-cash-coin text-success me-2"></i>Cotisations (FCFA)</h2>
+            <p class="text-muted small mb-0">
+                L'historique des contributions financières de ce joueur apparaîtra ici dès l'activation du module Caisse (Phase 6).
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
