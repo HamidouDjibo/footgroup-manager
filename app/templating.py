@@ -1,0 +1,19 @@
+import secrets
+from pathlib import Path
+from fastapi import Request
+from fastapi.templating import Jinja2Templates
+
+TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
+templates = Jinja2Templates(directory=TEMPLATES_DIR)
+
+
+def get_csrf_token(request: Request) -> str:
+    """Récupère ou génère un jeton CSRF unique stocké dans la session."""
+    token = request.session.get("csrf_token")
+    if not token:
+        token = secrets.token_urlsafe(32)
+        request.session["csrf_token"] = token
+    return token
+
+
+templates.env.globals["csrf_token"] = get_csrf_token

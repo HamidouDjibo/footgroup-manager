@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h1 class="h4 fw-bold mb-1">Environnement initialisé</h1>
+        <p class="text-muted small mb-0">Le socle technique de {{ app_name }} est opérationnel.</p>
+    </div>
+    <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 align-self-start">
+        <i class="bi bi-check-circle-fill me-1"></i> Phase 1 Validée
+    </span>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-md-4">
+        <div class="card-clean p-3 h-100">
+            <div class="text-muted small mb-1">Serveur Web</div>
+            <div class="fw-bold fs-5 text-dark">FastAPI + Jinja2</div>
+            <div class="small text-success mt-2"><i class="bi bi-lightning-charge-fill"></i> Actif ({{ environment }})</div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card-clean p-3 h-100">
+            <div class="text-muted small mb-1">Base de données</div>
+            <div class="fw-bold fs-5 text-dark">{{ db_label }}</div>
+            <div class="small text-success mt-2"><i class="bi bi-database-check"></i> Connexion SQLAlchemy OK</div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card-clean p-3 h-100">
+            <div class="text-muted small mb-1">Interface & Dynamisme</div>
+            <div class="fw-bold fs-5 text-dark">Bootstrap 5 + HTMX</div>
+            <div class="small text-muted mt-2"><i class="bi bi-phone"></i> Responsive Mobile & Desktop</div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,100 @@
+:root {
+    --fg-primary: #15803d;
+    --fg-primary-dark: #166534;
+    --fg-sidebar-bg: #0f172a;
+    --fg-sidebar-hover: #1e293b;
+    --fg-bg: #f8fafc;
+    --fg-sidebar-width: 250px;
+}
+
+body {
+    background-color: var(--fg-bg);
+    color: #1e293b;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding-bottom: 72px; /* Espace pour la barre mobile */
+}
+
+/* Barre latérale Desktop */
+.sidebar-desktop {
+    width: var(--fg-sidebar-width);
+    min-height: 100vh;
+    background-color: var(--fg-sidebar-bg);
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1030;
+}
+
+.sidebar-desktop .nav-link {
+    color: #cbd5e1;
+    border-radius: 0.5rem;
+    padding: 0.65rem 1rem;
+    margin-bottom: 0.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-weight: 500;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-desktop .nav-link:hover {
+    background-color: var(--fg-sidebar-hover);
+    color: #ffffff;
+}
+
+.sidebar-desktop .nav-link.active {
+    background-color: var(--fg-primary);
+    color: #ffffff;
+}
+
+/* Contenu principal */
+.main-wrapper {
+    width: 100%;
+}
+
+@media (min-width: 992px) {
+    body {
+        padding-bottom: 0;
+    }
+    .main-wrapper {
+        margin-left: var(--fg-sidebar-width);
+        width: calc(100% - var(--fg-sidebar-width));
+    }
+}
+
+/* Barre de navigation inférieure Mobile */
+.mobile-bottom-nav {
+    background-color: #ffffff;
+    border-top: 1px solid #e2e8f0;
+    box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.05);
+    z-index: 1030;
+}
+
+.mobile-bottom-nav .nav-item-link {
+    color: #64748b;
+    text-decoration: none;
+    font-size: 0.72rem;
+    font-weight: 500;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.45rem 0.25rem;
+}
+
+.mobile-bottom-nav .nav-item-link i {
+    font-size: 1.2rem;
+    margin-bottom: 2px;
+}
+
+.mobile-bottom-nav .nav-item-link.active {
+    color: var(--fg-primary);
+    font-weight: 600;
+}
+
+/* Cartes modernes */
+.card-clean {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}

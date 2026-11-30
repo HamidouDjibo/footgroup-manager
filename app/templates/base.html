@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page_title | default("Accueil") }} — {{ app_name | default("FootGroup Manager") }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', path='/css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+
+    <!-- Navigation latérale Desktop -->
+    <aside class="sidebar-desktop d-none d-lg-flex flex-column p-3">
+        <a href="/" class="d-flex align-items-center gap-2 text-white text-decoration-none px-2 py-2 mb-3">
+            <span class="badge bg-success p-2 rounded-3">
+                <i class="bi bi-trophy-fill fs-5"></i>
+            </span>
+            <div>
+                <div class="fw-bold lh-1">{{ app_name | default("FootGroup") }}</div>
+                <small class="text-secondary" style="font-size: 0.75rem;">Gestion Sportive & Caisse</small>
+            </div>
+        </a>
+
+        <hr class="border-secondary opacity-25 my-2">
+
+        <nav class="nav flex-column flex-grow-1 mt-2">
+            <a href="/" class="nav-link {% if active_nav == 'dashboard' %}active{% endif %}">
+                <i class="bi bi-grid-1x2-fill"></i> Tableau de bord
+            </a>
+            <a href="#" class="nav-link disabled opacity-50" title="Disponible en Phase 3">
+                <i class="bi bi-people-fill"></i> Joueurs
+            </a>
+            <a href="#" class="nav-link disabled opacity-50" title="Disponible en Phase 4">
+                <i class="bi bi-shield-shaded"></i> Équipes
+            </a>
+            <a href="#" class="nav-link disabled opacity-50" title="Disponible en Phase 5">
+                <i class="bi bi-calendar-event-fill"></i> Matchs
+            </a>
+            <a href="#" class="nav-link disabled opacity-50" title="Disponible en Phase 6">
+                <i class="bi bi-cash-coin"></i> Caisse (FCFA)
+            </a>
+        </nav>
+
+        {% if current_user %}
+        <div class="mt-auto pt-3 border-top border-secondary border-opacity-25 px-2">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <div class="text-truncate">
+                    <div class="text-white small fw-semibold text-truncate">{{ current_user.display_name }}</div>
+                    <div class="text-secondary" style="font-size: 0.72rem;">{{ current_user.role_label }}</div>
+                </div>
+                <span class="badge bg-success-subtle text-success">Connecté</span>
+            </div>
+            <form method="post" action="/logout">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+                <button type="submit" class="btn btn-outline-light btn-sm w-100">
+                    <i class="bi bi-box-arrow-right me-1"></i> Déconnexion
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </aside>
+
+    <!-- En-tête Mobile -->
+    <header class="navbar bg-white border-bottom sticky-top d-lg-none px-3">
+        <a class="navbar-brand fw-bold d-flex align-items-center gap-2 fs-6" href="/">
+            <span class="badge bg-success p-1 px-2"><i class="bi bi-trophy-fill"></i></span>
+            {{ app_name | default("FootGroup Manager") }}
+        </a>
+        {% if current_user %}
+        <form method="post" action="/logout" class="m-0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+            <button type="submit" class="btn btn-outline-secondary btn-sm" title="Déconnexion ({{ current_user.display_name }})">
+                <i class="bi bi-box-arrow-right"></i>
+            </button>
+        </form>
+        {% endif %}
+    </header>
+
+    <!-- Zone de contenu principal -->
+    <div class="main-wrapper">
+        <main class="container-fluid p-3 p-lg-4">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- Navigation inférieure Mobile -->
+    <nav class="mobile-bottom-nav fixed-bottom d-lg-none">
+        <div class="row g-0 text-center">
+            <div class="col">
+                <a href="/" class="nav-item-link {% if active_nav == 'dashboard' %}active{% endif %}">
+                    <i class="bi bi-grid-1x2-fill"></i>
+                    <span>Accueil</span>
+                </a>
+            </div>
+            <div class="col">
+                <a href="#" class="nav-item-link opacity-50">
+                    <i class="bi bi-people-fill"></i>
+                    <span>Joueurs</span>
+                </a>
+            </div>
+            <div class="col">
+                <a href="#" class="nav-item-link opacity-50">
+                    <i class="bi bi-shield-shaded"></i>
+                    <span>Équipes</span>
+                </a>
+            </div>
+            <div class="col">
+                <a href="#" class="nav-item-link opacity-50">
+                    <i class="bi bi-calendar-event-fill"></i>
+                    <span>Matchs</span>
+                </a>
+            </div>
+            <div class="col">
+                <a href="#" class="nav-item-link opacity-50">
+                    <i class="bi bi-cash-coin"></i>
+                    <span>Caisse</span>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
