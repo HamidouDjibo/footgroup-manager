@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+    <div>
+        <h1 class="h4 fw-bold mb-1">Équipes du groupe</h1>
+        <p class="text-muted small mb-0">
+            {{ teams | length }} équipe{{ 's' if (teams | length) > 1 else '' }} enregistrée{{ 's' if (teams | length) > 1 else '' }}
+        </p>
+    </div>
+    <a href="/teams/new" class="btn btn-success fw-semibold align-self-start align-self-sm-auto">
+        <i class="bi bi-plus-circle-fill me-1"></i> Créer une équipe
+    </a>
+</div>
+
+{% if teams %}
+<div class="row g-3">
+    {% for team in teams %}
+    <div class="col-12 col-md-6 col-xl-4">
+        <a href="/teams/{{ team.id }}" class="text-decoration-none text-reset">
+            <div class="card-clean p-4 h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge {{ team.badge_classes }} p-2 rounded-3">
+                                <i class="bi bi-shield-fill"></i>
+                            </span>
+                            <h2 class="h6 fw-bold text-dark mb-0">{{ team.name }}</h2>
+                        </div>
+                        <i class="bi bi-chevron-right text-muted"></i>
+                    </div>
+
+                    {% if team.description %}
+                    <p class="text-muted small mb-3">{{ team.description }}</p>
+                    {% else %}
+                    <p class="text-muted small fst-italic mb-3">Aucune description renseignée.</p>
+                    {% endif %}
+                </div>
+
+                <div class="pt-3 border-top d-flex align-items-center justify-content-between small">
+                    <span class="fw-semibold text-dark">
+                        <i class="bi bi-people-fill text-success me-1"></i>
+                        {{ team.members | length }} joueur{{ 's' if (team.members | length) > 1 else '' }}
+                    </span>
+                    <span class="text-muted">
+                        Maillot : {{ team.color_label }}
+                    </span>
+                </div>
+            </div>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card-clean p-5 text-center">
+    <div class="text-muted mb-2"><i class="bi bi-shield-shaded fs-1"></i></div>
+    <h2 class="h6 fw-bold mb-1">Aucune équipe créée</h2>
+    <p class="text-muted small mb-3">
+        Créez une ou plusieurs équipes au sein du groupe pour organiser vos effectifs et vos rencontres.
+    </p>
+    <a href="/teams/new" class="btn btn-success btn-sm">
+        <i class="bi bi-plus-circle-fill me-1"></i> Créer une première équipe
+    </a>
+</div>
+{% endif %}
+{% endblock %}

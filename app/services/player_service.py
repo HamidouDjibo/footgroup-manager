@@ -1,8 +1,9 @@
 from datetime import date
 from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.models.player import Player
+from app.models.team import TeamMember
 from app.services.image_service import delete_player_photo
 
 
@@ -49,7 +50,12 @@ def get_player_counts(db: Session) -> dict[str, int]:
 
 
 def get_player_by_id(db: Session, player_id: int) -> Player | None:
-    return db.scalar(select(Player).where(Player.id == player_id))
+    stmt = (
+        select(Player)
+        .where(Player.id == player_id)
+        .options(selectinload(Player.team_memberships).joinedload(TeamMember.team))
+    )
+    return db.scalar(stmt)
 
 
 def parse_optional_date(raw_value: str | None) -> date | None:

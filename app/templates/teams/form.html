@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ '/teams/' ~ team.id if team else '/teams' }}" class="text-decoration-none text-muted small">
+        <i class="bi bi-arrow-left me-1"></i> Retour
+    </a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-7">
+        <div class="card-clean p-4">
+            <h1 class="h4 fw-bold mb-1">
+                {{ "Modifier l'équipe" if team else "Créer une équipe" }}
+            </h1>
+            <p class="text-muted small mb-4">
+                Définissez l'identité de l'équipe. Vous pourrez ensuite composer son effectif depuis sa fiche.
+            </p>
+
+            {% if error %}
+            <div class="alert alert-danger d-flex align-items-center gap-2 py-2 small" role="alert">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <div>{{ error }}</div>
+            </div>
+            {% endif %}
+
+            <form method="post" action="{{ '/teams/' ~ team.id ~ '/edit' if team else '/teams/new' }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+
+                <div class="mb-3">
+                    <label for="name" class="form-label fw-semibold small">
+                        Nom de l'équipe <span class="text-danger">*</span>
+                    </label>
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="name"
+                        name="name"
+                        value="{{ form_data.get('name', team.name if team else '') }}"
+                        placeholder="Ex. Équipe A, Les Aigles, Vétérans..."
+                        required
+                        autofocus
+                    >
+                </div>
+
+                <div class="mb-3">
+                    <label for="color" class="form-label fw-medium small">Couleur distinctive / Maillot</label>
+                    {% set cur_color = form_data.get('color', team.color if team else 'success') %}
+                    <select class="form-select" id="color" name="color">
+                        {% for code, label in colors %}
+                        <option value="{{ code }}" {% if cur_color == code %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label for="description" class="form-label fw-medium small">Description (optionnel)</label>
+                    <textarea
+                        class="form-control"
+                        id="description"
+                        name="description"
+                        rows="3"
+                        placeholder="Ex. Équipe principale pour les matchs du dimanche matin..."
+                    >{{ form_data.get('description', team.description or '' if team else '') }}</textarea>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                    <a href="{{ '/teams/' ~ team.id if team else '/teams' }}" class="btn btn-light border">Annuler</a>
+                    <button type="submit" class="btn btn-success fw-semibold px-4">
+                        <i class="bi bi-check-lg me-1"></i> {{ "Enregistrer" if team else "Créer l'équipe" }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

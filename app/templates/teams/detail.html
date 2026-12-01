@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <a href="/teams" class="text-decoration-none text-muted small">
+        <i class="bi bi-arrow-left me-1"></i> Toutes les équipes
+    </a>
+    <a href="/teams/{{ team.id }}/edit" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-pencil-square me-1"></i> Modifier l'équipe
+    </a>
+</div>
+
+<div class="row g-4">
+    <!-- Colonne gauche : Identité et statistiques collectives -->
+    <div class="col-12 col-lg-4">
+        <div class="card-clean p-4 mb-3">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <span class="badge {{ team.badge_classes }} p-3 rounded-3">
+                    <i class="bi bi-shield-fill fs-4"></i>
+                </span>
+                <div>
+                    <h1 class="h4 fw-bold mb-0">{{ team.name }}</h1>
+                    <span class="text-muted small">Couleur : {{ team.color_label }}</span>
+                </div>
+            </div>
+
+            {% if team.description %}
+            <p class="text-muted small mb-3">{{ team.description }}</p>
+            {% endif %}
+
+            <div class="mt-3 pt-3 border-top">
+                <form
+                    method="post"
+                    action="/teams/{{ team.id }}/delete"
+                    onsubmit="return confirm('Confirmer la suppression de cette équipe ? Les fiches des joueurs seront conservées.');"
+                >
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+                    <button type="submit" class="btn btn-link text-danger text-decoration-none p-0 small">
+                        <i class="bi bi-trash3 me-1"></i> Supprimer cette équipe
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card-clean p-4">
+            <h2 class="h6 fw-bold mb-2">
+                <i class="bi bi-trophy-fill text-success me-2"></i>Bilan & Résultats
+            </h2>
+            <p class="text-muted small mb-0">
+                Le nombre de matchs joués, les victoires/nuls/défaites et l'historique des rencontres s'afficheront ici dès la Phase 5.
+            </p>
+        </div>
+    </div>
+
+    <!-- Colonne droite : Gestion dynamique de l'effectif -->
+    <div class="col-12 col-lg-8" id="team-squad-container">
+        {% include "teams/_squad.html" %}
+    </div>
+</div>
+{% endblock %}

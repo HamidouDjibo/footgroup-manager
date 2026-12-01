@@ -1,8 +1,13 @@
 from datetime import date, datetime, timezone
+from typing import TYPE_CHECKING
+
 from sqlalchemy import Boolean, Date, DateTime, Integer, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+
+if TYPE_CHECKING:
+    from app.models.team import TeamMember
 
 POSITIONS = [
     ("GK", "Gardien"),
@@ -41,6 +46,11 @@ class Player(Base):
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
         nullable=False,
+    )
+
+    team_memberships: Mapped[list["TeamMember"]] = relationship(
+        back_populates="player",
+        cascade="all, delete-orphan",
     )
 
     @property

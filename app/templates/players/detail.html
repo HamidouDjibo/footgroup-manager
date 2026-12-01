@@ -112,8 +112,29 @@
         </div>
     </div>
 
-    <!-- Encarts évolutifs (Phases 4, 5 et 6) -->
+    <!-- Colonne droite : Équipes, Statistiques et Cotisations -->
     <div class="col-12 col-lg-7">
+        <div class="card-clean p-4 mb-3">
+            <h2 class="h6 fw-bold mb-3"><i class="bi bi-shield-shaded text-success me-2"></i>Équipes</h2>
+            {% if player.team_memberships %}
+            <div class="d-flex flex-wrap gap-2">
+                {% for membership in player.team_memberships %}
+                <a href="/teams/{{ membership.team.id }}" class="btn btn-light border btn-sm d-inline-flex align-items-center gap-2">
+                    <span class="badge {{ membership.team.badge_classes }} p-1"><i class="bi bi-shield-fill"></i></span>
+                    <span class="fw-semibold">{{ membership.team.name }}</span>
+                    {% if membership.is_captain %}
+                    <span class="badge bg-warning text-dark">Capitaine</span>
+                    {% endif %}
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-muted small mb-0">
+                Ce joueur n'est encore affecté à aucune équipe.
+            </p>
+            {% endif %}
+        </div>
+
         <div class="card-clean p-4 mb-3">
             <h2 class="h6 fw-bold mb-2"><i class="bi bi-bar-chart-fill text-success me-2"></i>Statistiques individuelles</h2>
             <p class="text-muted small mb-0">
