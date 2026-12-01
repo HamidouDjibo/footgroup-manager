@@ -2,10 +2,11 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request, status
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import settings
@@ -13,6 +14,15 @@ from app.database import get_db
 from app.dependencies import NotAuthenticatedException, get_current_user
 from app.models.user import User
 from app.routers import auth, finance, matches, players, teams
+from app.services.finance_service import (
+    get_cash_summary,
+    get_teams_cash_summary,
+    list_transactions,
+)
+from app.services.match_service import list_matches
+from app.services.player_service import get_player_counts
+from app.services.stats_service import get_global_match_summary, get_player_leaderboard
+from app.services.team_service import list_teams
 from app.templating import templates
 
 APP_DIR = Path(__file__).resolve().parent
@@ -44,12 +54,34 @@ async def not_authenticated_handler(request: Request, exc: NotAuthenticatedExcep
     return RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
 
 
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    if exc.status_code == 404 and "text/html" in request.headers.get("accept", ""):
+        return templates.TemplateResponse(
+            request=request,
+            name="errors/404.html",
+            status_code=404,
+            context={"app_name": settings.APP_NAME},
+        )
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.detail},
+    )
+
+
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 app.include_router(auth.router)
 app.include_router(players.router)
 app.include_router(teams.router)
 app.include_router(matches.router)
 app.include_router(finance.router)
+
+
+@app.get("/health", tags=["Système"])
+def healthcheck(db: Session = Depends(get_db)):
+    """Endpoint de vérification utilisé par les plateformes d'hébergement."""
+    db.execute(text("SELECT 1"))
+    return {"status": "ok", "app": settings.APP_NAME}
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -64,6 +96,16 @@ def home(
         if settings.DATABASE_URL.startswith("sqlite")
         else "PostgreSQL (Serveur)"
     )
+
+    player_counts = get_player_counts(db)
+    teams = list_teams(db)
+    match_summary = get_global_match_summary(db)
+    recent_matches = list_matches(db)[:5]
+    leaderboard = get_player_leaderboard(db, limit=5)
+    cash_summary = get_cash_summary(db)
+    teams_cash = get_teams_cash_summary(db)
+    recent_transactions = list_transactions(db)[:5]
+
     return templates.TemplateResponse(
         request=request,
         name="index.html",
@@ -74,5 +116,13 @@ def home(
             "environment": settings.ENVIRONMENT,
             "db_label": db_label,
             "current_user": current_user,
+            "player_counts": player_counts,
+            "teams_count": len(teams),
+            "match_summary": match_summary,
+            "recent_matches": recent_matches,
+            "leaderboard": leaderboard,
+            "cash_summary": cash_summary,
+            "teams_cash": teams_cash,
+            "recent_transactions": recent_transactions,
         },
     )

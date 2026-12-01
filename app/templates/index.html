@@ -1,36 +1,290 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+<!-- En-tête et actions rapides -->
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
     <div>
-        <h1 class="h4 fw-bold mb-1">Environnement initialisé</h1>
-        <p class="text-muted small mb-0">Le socle technique de {{ app_name }} est opérationnel.</p>
+        <h1 class="h4 fw-bold mb-1">Bonjour, {{ current_user.display_name }}</h1>
+        <p class="text-muted small mb-0">
+            Vue d'ensemble sportive et financière du groupe
+        </p>
     </div>
-    <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 align-self-start">
-        <i class="bi bi-check-circle-fill me-1"></i> Phase 1 Validée
-    </span>
+
+    <div class="d-flex flex-wrap gap-2">
+        <a href="/matches/new" class="btn btn-success btn-sm fw-semibold">
+            <i class="bi bi-calendar-plus-fill me-1"></i> Nouveau match
+        </a>
+        <a href="/finance/new?type=INCOME" class="btn btn-outline-success btn-sm fw-semibold">
+            <i class="bi bi-plus-circle me-1"></i> Cotisation
+        </a>
+        <a href="/finance/new?type=EXPENSE" class="btn btn-outline-danger btn-sm fw-semibold">
+            <i class="bi bi-dash-circle me-1"></i> Dépense
+        </a>
+        <a href="/players/new" class="btn btn-outline-secondary btn-sm fw-semibold">
+            <i class="bi bi-person-plus-fill me-1"></i> Joueur
+        </a>
+    </div>
 </div>
 
-<div class="row g-3">
-    <div class="col-12 col-md-4">
-        <div class="card-clean p-3 h-100">
-            <div class="text-muted small mb-1">Serveur Web</div>
-            <div class="fw-bold fs-5 text-dark">FastAPI + Jinja2</div>
-            <div class="small text-success mt-2"><i class="bi bi-lightning-charge-fill"></i> Actif ({{ environment }})</div>
+<!-- 4 Cartes KPI principales -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <a href="/players" class="text-decoration-none text-reset">
+            <div class="card-clean card-hover p-3 p-sm-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small">Effectif actif</span>
+                    <span class="badge bg-success-subtle text-success p-2"><i class="bi bi-people-fill"></i></span>
+                </div>
+                <div class="fs-4 fw-bold text-dark">{{ player_counts.active }}</div>
+                <div class="text-muted" style="font-size: 0.76rem;">
+                    {{ teams_count }} équipe{{ 's' if teams_count > 1 else '' }} · {{ player_counts.inactive }} archivé{{ 's' if player_counts.inactive > 1 else '' }}
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-6 col-xl-3">
+        <a href="/matches" class="text-decoration-none text-reset">
+            <div class="card-clean card-hover p-3 p-sm-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small">Matchs joués</span>
+                    <span class="badge bg-primary-subtle text-primary p-2"><i class="bi bi-trophy-fill"></i></span>
+                </div>
+                <div class="fs-4 fw-bold text-dark">{{ match_summary.total }}</div>
+                <div class="text-muted" style="font-size: 0.76rem;">
+                    <span class="text-success fw-semibold">{{ match_summary.wins }}V</span> · {{ match_summary.draws }}N · <span class="text-danger fw-semibold">{{ match_summary.losses }}D</span>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-6 col-xl-3">
+        <a href="/matches" class="text-decoration-none text-reset">
+            <div class="card-clean card-hover p-3 p-sm-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small">Buts inscrits</span>
+                    <span class="badge bg-warning-subtle text-warning-emphasis p-2"><i class="bi bi-bullseye"></i></span>
+                </div>
+                <div class="fs-4 fw-bold text-dark">{{ match_summary.goals_for }}</div>
+                <div class="text-muted" style="font-size: 0.76rem;">
+                    {% if match_summary.total > 0 %}
+                    Moy. {{ (match_summary.goals_for / match_summary.total) | round(1) }} buts / match
+                    {% else %}
+                    Aucune rencontre jouée
+                    {% endif %}
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-6 col-xl-3">
+        <a href="/finance" class="text-decoration-none text-reset">
+            <div class="card-clean card-hover p-3 p-sm-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small">Solde caisse global</span>
+                    <span class="badge bg-success-subtle text-success p-2"><i class="bi bi-cash-coin"></i></span>
+                </div>
+                <div class="fs-4 fw-bold {{ 'text-danger' if cash_summary.balance < 0 else 'text-success' }}">
+                    {{ cash_summary.balance | fcfa }}
+                </div>
+                <div class="text-muted text-truncate" style="font-size: 0.76rem;">
+                    +{{ cash_summary.total_income | fcfa }} / -{{ cash_summary.total_expense | fcfa }}
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Soldes de caisse par équipe -->
+{% if teams_cash %}
+<div class="card-clean p-3 p-sm-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">
+            <i class="bi bi-shield-shaded text-success me-2"></i>Situation par équipe
+        </h2>
+        <a href="/teams" class="small text-decoration-none text-success fw-medium">
+            Gérer les équipes <i class="bi bi-chevron-right"></i>
+        </a>
+    </div>
+
+    <div class="row g-3">
+        {% for item in teams_cash %}
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="border rounded-3 p-3 bg-light bg-opacity-50 d-flex justify-content-between align-items-center gap-2">
+                <div class="min-w-0">
+                    <a href="/teams/{{ item.team.id }}" class="d-flex align-items-center gap-2 text-decoration-none text-dark fw-bold mb-1">
+                        <span class="badge {{ item.team.badge_classes }} p-1"><i class="bi bi-shield-fill"></i></span>
+                        <span class="text-truncate">{{ item.team.name }}</span>
+                    </a>
+                    <div class="text-muted" style="font-size: 0.75rem;">
+                        {{ item.team.members | length }} membre{{ 's' if (item.team.members | length) > 1 else '' }} ·
+                        Caisse : <strong class="{{ 'text-danger' if item.balance < 0 else 'text-success' }}">{{ item.balance | fcfa }}</strong>
+                    </div>
+                </div>
+                <a href="/finance?team_id={{ item.team.id }}" class="btn btn-white btn-sm border text-nowrap" title="Voir la caisse">
+                    <i class="bi bi-wallet2"></i>
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Grille principale : Derniers matchs, Top Buteurs et Derniers mouvements de caisse -->
+<div class="row g-4">
+    <!-- Derniers matchs -->
+    <div class="col-12 col-lg-6">
+        <div class="card-clean p-3 p-sm-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0">
+                    <i class="bi bi-calendar-event-fill text-success me-2"></i>Derniers matchs
+                </h2>
+                <a href="/matches" class="small text-decoration-none text-success fw-medium">
+                    Tout voir <i class="bi bi-chevron-right"></i>
+                </a>
+            </div>
+
+            {% if recent_matches %}
+            <div class="list-group list-group-flush small">
+                {% for match in recent_matches %}
+                <a href="/matches/{{ match.id }}" class="list-group-item list-group-item-action px-0 py-2 d-flex justify-content-between align-items-center gap-2">
+                    <div class="min-w-0">
+                        <div class="fw-semibold text-dark text-truncate">
+                            {{ match.team.name }} <span class="text-muted fw-normal">vs</span> {{ match.opponent_name }}
+                        </div>
+                        <div class="text-muted" style="font-size: 0.75rem;">
+                            {{ match.match_date.strftime('%d/%m/%Y') }}
+                            {% if match.location %} · {{ match.location }}{% endif %}
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 text-nowrap">
+                        <span class="fw-bold">{{ match.team_score }} - {{ match.opponent_score }}</span>
+                        <span class="badge {{ match.result_badge_classes }}">{{ match.result_label }}</span>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-4">
+                <p class="text-muted small mb-2">Aucun match enregistré pour le moment.</p>
+                <a href="/matches/new" class="btn btn-outline-success btn-sm">Enregistrer un match</a>
+            </div>
+            {% endif %}
         </div>
     </div>
-    <div class="col-12 col-md-4">
-        <div class="card-clean p-3 h-100">
-            <div class="text-muted small mb-1">Base de données</div>
-            <div class="fw-bold fs-5 text-dark">{{ db_label }}</div>
-            <div class="small text-success mt-2"><i class="bi bi-database-check"></i> Connexion SQLAlchemy OK</div>
+
+    <!-- Top Buteurs & Passeurs -->
+    <div class="col-12 col-lg-6">
+        <div class="card-clean p-3 p-sm-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0">
+                    <i class="bi bi-award-fill text-warning me-2"></i>Top Buteurs & Passeurs
+                </h2>
+                <a href="/matches" class="small text-decoration-none text-success fw-medium">
+                    Classement <i class="bi bi-chevron-right"></i>
+                </a>
+            </div>
+
+            {% if leaderboard %}
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0 small">
+                    <thead class="text-muted">
+                        <tr>
+                            <th>Joueur</th>
+                            <th class="text-center">MJ</th>
+                            <th class="text-center">Buts</th>
+                            <th class="text-center">Passes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in leaderboard %}
+                        <tr>
+                            <td>
+                                <a href="/players/{{ row.player.id }}" class="d-flex align-items-center gap-2 text-decoration-none fw-semibold text-dark">
+                                    {% if row.player.photo_url %}
+                                    <img src="{{ row.player.photo_url }}" alt="" width="28" height="28" class="rounded-circle object-fit-cover border">
+                                    {% else %}
+                                    <span class="rounded-circle bg-success-subtle text-success fw-bold d-inline-flex align-items-center justify-content-center" style="width: 28px; height: 28px; font-size: 0.7rem;">
+                                        {{ row.player.initials }}
+                                    </span>
+                                    {% endif %}
+                                    <span>{{ row.player.display_name }}</span>
+                                </a>
+                            </td>
+                            <td class="text-center text-muted">{{ row.matches_played }}</td>
+                            <td class="text-center fw-bold text-success">{{ row.goals }}</td>
+                            <td class="text-center text-muted">{{ row.assists if row.has_known_assists else '—' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-4">
+                <p class="text-muted small mb-0">Les statistiques apparaîtront après le premier match.</p>
+            </div>
+            {% endif %}
         </div>
     </div>
-    <div class="col-12 col-md-4">
-        <div class="card-clean p-3 h-100">
-            <div class="text-muted small mb-1">Interface & Dynamisme</div>
-            <div class="fw-bold fs-5 text-dark">Bootstrap 5 + HTMX</div>
-            <div class="small text-muted mt-2"><i class="bi bi-phone"></i> Responsive Mobile & Desktop</div>
+
+    <!-- Derniers mouvements de caisse -->
+    <div class="col-12">
+        <div class="card-clean p-3 p-sm-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0">
+                    <i class="bi bi-journal-text text-success me-2"></i>Derniers mouvements de caisse (FCFA)
+                </h2>
+                <a href="/finance" class="small text-decoration-none text-success fw-medium">
+                    Journal complet <i class="bi bi-chevron-right"></i>
+                </a>
+            </div>
+
+            {% if recent_transactions %}
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Équipe & Nature</th>
+                            <th class="d-none d-sm-table-cell">Joueur</th>
+                            <th class="text-end">Montant</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in recent_transactions %}
+                        <tr>
+                            <td class="text-muted text-nowrap">{{ tx.transaction_date.strftime('%d/%m/%Y') }}</td>
+                            <td>
+                                <span class="badge {{ tx.team.badge_classes }} me-1">{{ tx.team.name }}</span>
+                                <span class="fw-medium">{{ tx.category_label }}</span>
+                                {% if tx.player %}
+                                <span class="d-sm-none text-muted">· {{ tx.player.display_name }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="d-none d-sm-table-cell">
+                                {% if tx.player %}
+                                <a href="/players/{{ tx.player.id }}" class="text-decoration-none text-dark fw-semibold">
+                                    {{ tx.player.display_name }}
+                                </a>
+                                {% else %}
+                                <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end fw-bold text-nowrap {{ 'text-success' if tx.is_income else 'text-danger' }}">
+                                {{ '+' if tx.is_income else '-' }} {{ tx.amount_fcfa | fcfa }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-3">
+                <p class="text-muted small mb-2">Aucun mouvement financier enregistré pour le moment.</p>
+                <a href="/finance/new?type=INCOME" class="btn btn-outline-success btn-sm">Enregistrer une cotisation</a>
+            </div>
+            {% endif %}
         </div>
     </div>
 </div>
