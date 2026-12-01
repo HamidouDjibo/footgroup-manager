@@ -1,9 +1,20 @@
+from passlib.context import CryptContext
 from sqlalchemy import func, select
 
 from app.config import settings
 from app.database import SessionLocal
 from app.models.user import User
-from app.security import hash_password
+
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+
+def _hash_password(password: str) -> str:
+    try:
+        from app.services.auth_service import hash_password
+
+        return hash_password(password)
+    except ImportError:
+        return pwd_context.hash(password)
 
 
 def ensure_initial_admin() -> None:
@@ -32,7 +43,7 @@ def ensure_initial_admin() -> None:
         admin = User(
             username=username,
             display_name=display_name,
-            hashed_password=hash_password(password),
+            hashed_password=_hash_password(password),
             role="admin",
             is_active=True,
         )
