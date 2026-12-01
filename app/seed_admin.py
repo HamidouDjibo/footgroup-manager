@@ -40,13 +40,22 @@ def ensure_initial_admin() -> None:
             print("[seed_admin] Des comptes existent déjà en base : création ignorée.")
             return
 
-        admin = User(
-            username=username,
-            display_name=display_name,
-            hashed_password=_hash_password(password),
-            role="admin",
-            is_active=True,
-        )
+        user_columns = {col.name for col in User.__table__.columns}
+        user_kwargs: dict = {
+            "username": username,
+            "hashed_password": _hash_password(password),
+        }
+
+        if "full_name" in user_columns:
+            user_kwargs["full_name"] = display_name
+        if "role" in user_columns:
+            user_kwargs["role"] = "admin"
+        if "is_admin" in user_columns:
+            user_kwargs["is_admin"] = True
+        if "is_active" in user_columns:
+            user_kwargs["is_active"] = True
+
+        admin = User(**user_kwargs)
         db.add(admin)
         db.commit()
         print(f"[seed_admin] Compte administrateur '{username}' créé avec succès.")
