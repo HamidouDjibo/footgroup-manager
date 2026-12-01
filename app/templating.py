@@ -3,6 +3,8 @@ from pathlib import Path
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
+from app.services.finance_service import format_fcfa
+
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 
@@ -17,3 +19,4 @@ def get_csrf_token(request: Request) -> str:
 
 
 templates.env.globals["csrf_token"] = get_csrf_token
+templates.env.filters["fcfa"] = format_fcfa

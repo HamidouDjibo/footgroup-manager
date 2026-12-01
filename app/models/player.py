@@ -7,6 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
 if TYPE_CHECKING:
+    from app.models.finance import CashTransaction
     from app.models.match import MatchParticipation
     from app.models.team import TeamMember
 
@@ -54,6 +55,9 @@ class Player(Base):
         cascade="all, delete-orphan",
     )
     match_participations: Mapped[list["MatchParticipation"]] = relationship(
+        back_populates="player",
+    )
+    cash_transactions: Mapped[list["CashTransaction"]] = relationship(
         back_populates="player",
     )
 

@@ -23,7 +23,7 @@
 {% endif %}
 
 <div class="row g-4">
-    <!-- Colonne gauche : Identité et statistiques collectives -->
+    <!-- Colonne gauche : Identité, Caisse de l'équipe et Résultats -->
     <div class="col-12 col-lg-4">
         <div class="card-clean p-4 mb-3">
             <div class="d-flex align-items-center gap-3 mb-3">
@@ -54,6 +54,36 @@
             </div>
         </div>
 
+        <!-- Caisse de l'équipe -->
+        <div class="card-clean p-4 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h6 fw-bold mb-0">
+                    <i class="bi bi-cash-coin text-success me-2"></i>Caisse de l'équipe
+                </h2>
+                <a href="/finance?team_id={{ team.id }}" class="small text-decoration-none text-success fw-medium">
+                    Détails <i class="bi bi-chevron-right"></i>
+                </a>
+            </div>
+
+            <div class="fs-4 fw-bold {{ 'text-danger' if team_cash.balance < 0 else 'text-dark' }} mb-1">
+                {{ team_cash.balance | fcfa }}
+            </div>
+            <div class="small text-muted mb-3">
+                Entrées : <span class="text-success fw-semibold">+{{ team_cash.total_income | fcfa }}</span> ·
+                Dépenses : <span class="text-danger fw-semibold">-{{ team_cash.total_expense | fcfa }}</span>
+            </div>
+
+            <div class="d-flex gap-2">
+                <a href="/finance/new?type=INCOME&team_id={{ team.id }}" class="btn btn-outline-success btn-sm flex-fill">
+                    <i class="bi bi-plus-lg me-1"></i> Cotisation
+                </a>
+                <a href="/finance/new?type=EXPENSE&team_id={{ team.id }}" class="btn btn-outline-danger btn-sm flex-fill">
+                    <i class="bi bi-dash-lg me-1"></i> Dépense
+                </a>
+            </div>
+        </div>
+
+        <!-- Bilan & Résultats -->
         <div class="card-clean p-4">
             <h2 class="h6 fw-bold mb-3">
                 <i class="bi bi-trophy-fill text-success me-2"></i>Bilan & Résultats

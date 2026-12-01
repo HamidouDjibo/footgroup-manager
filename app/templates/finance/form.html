@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="/finance" class="text-decoration-none text-muted small">
+        <i class="bi bi-arrow-left me-1"></i> Retour à la caisse
+    </a>
+</div>
+
+{% if not teams %}
+<div class="card-clean p-5 text-center">
+    <div class="text-muted mb-2"><i class="bi bi-shield-exclamation fs-1"></i></div>
+    <h1 class="h5 fw-bold mb-1">Créez d'abord une équipe</h1>
+    <p class="text-muted small mb-3">
+        Chaque caisse étant rattachée à une équipe précise, créez d'abord une équipe avant d'enregistrer un mouvement.
+    </p>
+    <a href="/teams/new" class="btn btn-success btn-sm">
+        <i class="bi bi-plus-circle-fill me-1"></i> Créer une équipe
+    </a>
+</div>
+{% else %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-7">
+        <div class="card-clean p-4">
+            <h1 class="h4 fw-bold mb-1">
+                {{ "Modifier l'opération financière" if tx else "Nouveau mouvement de caisse" }}
+            </h1>
+            <p class="text-muted small mb-4">
+                Sélectionnez l'équipe concernée, la nature du mouvement et son montant en FCFA.
+            </p>
+
+            {% if error %}
+            <div class="alert alert-danger d-flex align-items-center gap-2 py-2 small" role="alert">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <div>{{ error }}</div>
+            </div>
+            {% endif %}
+
+            <form method="post" action="{{ '/finance/' ~ tx.id ~ '/edit' if tx else '/finance/new' }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label for="team_id" class="form-label fw-semibold small">
+                            Équipe concernée <span class="text-danger">*</span>
+                        </label>
+                        {% set cur_team = form_data.get('team_id', '') | string %}
+                        <select class="form-select" id="team_id" name="team_id" required>
+                            <option value="">-- Sélectionner l'équipe --</option>
+                            {% for t in teams %}
+                            <option value="{{ t.id }}" {% if cur_team == (t.id | string) %}selected{% endif %}>
+                                {{ t.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label for="tx_type" class="form-label fw-semibold small">
+                            Type de mouvement <span class="text-danger">*</span>
+                        </label>
+                        {% set cur_type = form_data.get('type', 'INCOME') %}
+                        <select class="form-select" id="tx_type" name="tx_type" required>
+                            {% for code, label in tx_types %}
+                            <option value="{{ code }}" {% if cur_type == code %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label for="category" class="form-label fw-semibold small">
+                            Nature / Catégorie <span class="text-danger">*</span>
+                        </label>
+                        {% set cur_cat = form_data.get('category', '') %}
+                        <select class="form-select" id="category" name="category" required>
+                            <optgroup label="Entrées d'argent">
+                                {% for code, label in income_categories %}
+                                <option value="{{ code }}" data-type="INCOME" {% if cur_cat == code %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </optgroup>
+                            <optgroup label="Dépenses / Sorties">
+                                {% for code, label in expense_categories %}
+                                <option value="{{ code }}" data-type="EXPENSE" {% if cur_cat == code %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label for="amount_fcfa" class="form-label fw-semibold small">
+                            Montant (FCFA) <span class="text-danger">*</span>
+                        </label>
+                        <div class="input-group">
+                            <input
+                                type="number"
+                                min="1"
+                                step="1"
+                                class="form-control fw-bold"
+                                id="amount_fcfa"
+                                name="amount_fcfa"
+                                value="{{ form_data.get('amount_fcfa', '') }}"
+                                placeholder="Ex. 2000"
+                                required
+                            >
+                            <span class="input-group-text bg-light fw-semibold">FCFA</span>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label for="transaction_date" class="form-label fw-semibold small">
+                            Date de l'opération <span class="text-danger">*</span>
+                        </label>
+                        <input
+                            type="date"
+                            class="form-control"
+                            id="transaction_date"
+                            name="transaction_date"
+                            value="{{ form_data.get('transaction_date', '') }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="col-12">
+                        <label for="player_id" class="form-label fw-medium small">
+                            Joueur concerné <span id="player-required-badge" class="text-danger">*</span>
+                        </label>
+                        {% set cur_player = form_data.get('player_id', '') | string %}
+                        <select class="form-select" id="player_id" name="player_id">
+                            <option value="">-- Aucun joueur spécifique --</option>
+                            {% for item in players_data %}
+                            {% set p = item.player %}
+                            <option
+                                value="{{ p.id }}"
+                                data-team-ids="{{ item.team_ids_csv }}"
+                                {% if cur_player == (p.id | string) %}selected{% endif %}
+                            >
+                                {{ p.display_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text small" id="player-help-text">
+                            Pour une cotisation, seuls les membres de l'équipe sélectionnée sont proposés.
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <label for="comment" class="form-label fw-medium small">Commentaire / Motif (optionnel)</label>
+                        <textarea
+                            class="form-control"
+                            id="comment"
+                            name="comment"
+                            rows="2"
+                            placeholder="Ex. Cotisation séance du samedi, Achat packs d'eau..."
+                        >{{ form_data.get('comment', '') }}</textarea>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                    <a href="/finance" class="btn btn-light border">Annuler</a>
+                    <button type="submit" class="btn btn-success fw-semibold px-4">
+                        <i class="bi bi-check-lg me-1"></i> {{ "Enregistrer les modifications" if tx else "Valider l'opération" }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const teamSelect = document.getElementById("team_id");
+    const typeSelect = document.getElementById("tx_type");
+    const catSelect = document.getElementById("category");
+    const playerSelect = document.getElementById("player_id");
+    const reqBadge = document.getElementById("player-required-badge");
+    const helpText = document.getElementById("player-help-text");
+
+    if (!teamSelect || !typeSelect || !catSelect || !playerSelect) return;
+
+    function syncCategoriesWithType() {
+        const selectedType = typeSelect.value;
+        let currentOptionValid = false;
+        let firstValidOption = null;
+
+        Array.from(catSelect.options).forEach(function (opt) {
+            const matches = opt.getAttribute("data-type") === selectedType;
+            opt.hidden = !matches;
+            opt.disabled = !matches;
+            if (matches) {
+                if (!firstValidOption) firstValidOption = opt;
+                if (opt.selected) currentOptionValid = true;
+            }
+        });
+
+        if (!currentOptionValid && firstValidOption) {
+            firstValidOption.selected = true;
+        }
+        syncPlayersWithTeamAndCategory();
+    }
+
+    function syncPlayersWithTeamAndCategory() {
+        const isCotisation = catSelect.value === "COTISATION";
+        const selectedTeamId = teamSelect.value;
+
+        reqBadge.style.display = isCotisation ? "inline" : "none";
+        helpText.textContent = isCotisation
+            ? "Obligatoire : seuls les membres de l'équipe sélectionnée sont affichés."
+            : "Facultatif : vous pouvez associer un membre pour la traçabilité.";
+
+        Array.from(playerSelect.options).forEach(function (opt) {
+            if (opt.value === "") return;
+            if (!isCotisation || !selectedTeamId) {
+                opt.hidden = false;
+                opt.disabled = false;
+                return;
+            }
+            const rawTeams = opt.getAttribute("data-team-ids") || "";
+            const teamIds = rawTeams ? rawTeams.split(",") : [];
+            const isMember = teamIds.includes(selectedTeamId);
+            opt.hidden = !isMember;
+            opt.disabled = !isMember;
+            if (!isMember && opt.selected) {
+                playerSelect.value = "";
+            }
+        });
+    }
+
+    teamSelect.addEventListener("change", syncPlayersWithTeamAndCategory);
+    typeSelect.addEventListener("change", syncCategoriesWithType);
+    catSelect.addEventListener("change", syncPlayersWithTeamAndCategory);
+    syncCategoriesWithType();
+});
+</script>
+{% endblock %}

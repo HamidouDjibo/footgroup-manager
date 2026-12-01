@@ -8,6 +8,7 @@ from app.database import get_db
 from app.dependencies import get_current_user, validate_csrf
 from app.models.player import POSITIONS, STRONG_FEET
 from app.models.user import User
+from app.services.finance_service import get_player_finance_summary
 from app.services.image_service import delete_player_photo, save_player_photo
 from app.services.player_service import (
     create_player,
@@ -173,6 +174,7 @@ def player_detail(
         raise HTTPException(status_code=404, detail="Joueur introuvable.")
 
     stats = get_player_stats(db, player.id)
+    finance_summary = get_player_finance_summary(db, player.id)
 
     return templates.TemplateResponse(
         request=request,
@@ -184,6 +186,7 @@ def player_detail(
             "current_user": current_user,
             "player": player,
             "stats": stats,
+            "finance_summary": finance_summary,
             "error": error or None,
         },
     )

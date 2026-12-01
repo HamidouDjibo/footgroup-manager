@@ -1,6 +1,7 @@
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from app.models.finance import CashTransaction
 from app.models.match import Match
 from app.models.player import Player
 from app.models.team import TEAM_COLOR_LABELS, Team, TeamMember
@@ -165,6 +166,14 @@ def delete_team(db: Session, team: Team) -> None:
     if match_count > 0:
         raise ValueError(
             "Impossible de supprimer cette équipe car elle possède un historique de matchs enregistrés."
+        )
+
+    tx_count = db.scalar(
+        select(func.count(CashTransaction.id)).where(CashTransaction.team_id == team.id)
+    ) or 0
+    if tx_count > 0:
+        raise ValueError(
+            "Impossible de supprimer cette équipe car elle possède des mouvements de caisse enregistrés."
         )
 
     db.delete(team)

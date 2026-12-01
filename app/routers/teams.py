@@ -8,6 +8,7 @@ from app.database import get_db
 from app.dependencies import get_current_user, validate_csrf
 from app.models.team import TEAM_COLORS
 from app.models.user import User
+from app.services.finance_service import get_cash_summary
 from app.services.stats_service import get_team_stats
 from app.services.team_service import (
     add_player_to_team,
@@ -128,6 +129,7 @@ def team_detail(
     squad_ctx = _build_squad_context(request, db, team_id)
     team = squad_ctx["team"]
     team_stats = get_team_stats(db, team.id)
+    team_cash = get_cash_summary(db, team_id=team.id)
 
     return templates.TemplateResponse(
         request=request,
@@ -138,6 +140,7 @@ def team_detail(
             "app_name": settings.APP_NAME,
             "current_user": current_user,
             "team_stats": team_stats,
+            "team_cash": team_cash,
             "error": error or None,
             **squad_ctx,
         },

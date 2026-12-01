@@ -119,7 +119,7 @@
         </div>
     </div>
 
-    <!-- Colonne droite : Équipes, Statistiques et Cotisations -->
+    <!-- Colonne droite : Équipes, Statistiques et Mouvements financiers -->
     <div class="col-12 col-lg-7">
         <div class="card-clean p-4 mb-3">
             <h2 class="h6 fw-bold mb-3"><i class="bi bi-shield-shaded text-success me-2"></i>Équipes</h2>
@@ -204,10 +204,56 @@
         </div>
 
         <div class="card-clean p-4">
-            <h2 class="h6 fw-bold mb-2"><i class="bi bi-cash-coin text-success me-2"></i>Cotisations (FCFA)</h2>
-            <p class="text-muted small mb-0">
-                L'historique des contributions financières de ce joueur apparaîtra ici dès l'activation du module Caisse (Phase 6).
-            </p>
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-1"><i class="bi bi-cash-coin text-success me-2"></i>Mouvements financiers</h2>
+                    <div class="text-muted small d-flex flex-wrap gap-3">
+                        <span>
+                            Cotisé / versé : <strong class="text-success">{{ finance_summary.total_contributed | fcfa }}</strong>
+                            ({{ finance_summary.contributions_count }})
+                        </span>
+                        {% if finance_summary.expenses_count > 0 %}
+                        <span>
+                            Dépenses associées : <strong class="text-danger">{{ finance_summary.total_expenses | fcfa }}</strong>
+                            ({{ finance_summary.expenses_count }})
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+                <a href="/finance/new?type=INCOME&player_id={{ player.id }}" class="btn btn-outline-success btn-sm text-nowrap">
+                    <i class="bi bi-plus-lg me-1"></i> Cotisation
+                </a>
+            </div>
+
+            {% if finance_summary.recent_transactions %}
+            <div class="list-group list-group-flush small">
+                {% for tx in finance_summary.recent_transactions %}
+                <div class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
+                    <div class="min-w-0">
+                        <div class="d-flex align-items-center gap-1 flex-wrap">
+                            <span class="text-muted me-1">{{ tx.transaction_date.strftime('%d/%m/%Y') }}</span>
+                            <a href="/teams/{{ tx.team.id }}" class="badge {{ tx.team.badge_classes }} text-decoration-none">
+                                {{ tx.team.name }}
+                            </a>
+                            {% if tx.is_income %}
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">{{ tx.category_label }}</span>
+                            {% else %}
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ tx.category_label }}</span>
+                            {% endif %}
+                        </div>
+                        {% if tx.comment %}
+                        <div class="text-muted mt-1" style="font-size: 0.78rem;">{{ tx.comment }}</div>
+                        {% endif %}
+                    </div>
+                    <span class="fw-bold text-nowrap {{ 'text-success' if tx.is_income else 'text-danger' }}">
+                        {{ '+' if tx.is_income else '-' }} {{ tx.amount_fcfa | fcfa }}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-muted small mb-0">Aucun mouvement financier enregistré pour ce joueur.</p>
+            {% endif %}
         </div>
     </div>
 </div>

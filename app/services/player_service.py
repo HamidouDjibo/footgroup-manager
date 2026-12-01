@@ -2,6 +2,7 @@ from datetime import date
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.models.finance import CashTransaction
 from app.models.match import MatchParticipation
 from app.models.player import Player
 from app.models.team import TeamMember
@@ -175,6 +176,14 @@ def delete_player(db: Session, player: Player) -> None:
     if match_count > 0:
         raise ValueError(
             "Impossible de supprimer ce joueur car il figure sur des feuilles de match. Utilisez plutôt le bouton « Archiver »."
+        )
+
+    tx_count = db.scalar(
+        select(func.count(CashTransaction.id)).where(CashTransaction.player_id == player.id)
+    ) or 0
+    if tx_count > 0:
+        raise ValueError(
+            "Impossible de supprimer ce joueur car il possède des mouvements financiers enregistrés. Utilisez plutôt le bouton « Archiver »."
         )
 
     if player.photo_path:

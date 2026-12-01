@@ -12,7 +12,7 @@ from app.config import settings
 from app.database import get_db
 from app.dependencies import NotAuthenticatedException, get_current_user
 from app.models.user import User
-from app.routers import auth, matches, players, teams
+from app.routers import auth, finance, matches, players, teams
 from app.templating import templates
 
 APP_DIR = Path(__file__).resolve().parent
@@ -49,6 +49,7 @@ app.include_router(auth.router)
 app.include_router(players.router)
 app.include_router(teams.router)
 app.include_router(matches.router)
+app.include_router(finance.router)
 
 
 @app.get("/", response_class=HTMLResponse)
