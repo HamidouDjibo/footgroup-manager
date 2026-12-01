@@ -7,6 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
 if TYPE_CHECKING:
+    from app.models.match import Match
     from app.models.player import Player
 
 TEAM_COLORS = [
@@ -37,6 +38,9 @@ class Team(Base):
     members: Mapped[list["TeamMember"]] = relationship(
         back_populates="team",
         cascade="all, delete-orphan",
+    )
+    matches: Mapped[list["Match"]] = relationship(
+        back_populates="team",
     )
 
     @property

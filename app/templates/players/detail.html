@@ -24,6 +24,13 @@
     </div>
 </div>
 
+{% if error %}
+<div class="alert alert-danger d-flex align-items-center gap-2 py-2 small mb-3" role="alert">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <div>{{ error }}</div>
+</div>
+{% endif %}
+
 <div class="row g-4">
     <!-- Carte d'identité sportive -->
     <div class="col-12 col-lg-5">
@@ -136,10 +143,64 @@
         </div>
 
         <div class="card-clean p-4 mb-3">
-            <h2 class="h6 fw-bold mb-2"><i class="bi bi-bar-chart-fill text-success me-2"></i>Statistiques individuelles</h2>
-            <p class="text-muted small mb-0">
-                Les matchs joués, buts et passes décisives s'afficheront automatiquement ici dès l'activation du module Matchs (Phase 5).
-            </p>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0"><i class="bi bi-bar-chart-fill text-success me-2"></i>Statistiques individuelles</h2>
+                {% if stats.matches_played > 0 %}
+                <span class="small text-muted">
+                    Bilan : <strong class="text-success">{{ stats.wins }}V</strong> · {{ stats.draws }}N · <span class="text-danger">{{ stats.losses }}D</span>
+                </span>
+                {% endif %}
+            </div>
+
+            <div class="row g-2 text-center mb-3">
+                <div class="col-3">
+                    <div class="bg-light rounded p-2 border">
+                        <div class="fw-bold fs-5 text-dark">{{ stats.matches_played }}</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Matchs</div>
+                    </div>
+                </div>
+                <div class="col-3">
+                    <div class="bg-light rounded p-2 border">
+                        <div class="fw-bold fs-5 text-success">{{ stats.goals }}</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Buts</div>
+                    </div>
+                </div>
+                <div class="col-3">
+                    <div class="bg-light rounded p-2 border">
+                        <div class="fw-bold fs-5 text-primary">{{ stats.assists if stats.has_known_assists else '—' }}</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Passes</div>
+                    </div>
+                </div>
+                <div class="col-3">
+                    <div class="bg-light rounded p-2 border">
+                        <div class="fw-bold fs-5 text-dark">{{ stats.goals_per_match }}</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Buts/Match</div>
+                    </div>
+                </div>
+            </div>
+
+            {% if stats.recent_participations %}
+            <div class="list-group list-group-flush small">
+                {% for part in stats.recent_participations %}
+                <a href="/matches/{{ part.match.id }}" class="list-group-item list-group-item-action px-0 d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted me-2">{{ part.match.match_date.strftime('%d/%m/%Y') }}</span>
+                        <span class="fw-semibold">{{ part.match.team.name }} {{ part.match.team_score }}-{{ part.match.opponent_score }} {{ part.match.opponent_name }}</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-1">
+                        {% if part.goals > 0 %}
+                        <span class="badge bg-success">{{ part.goals }} but{{ 's' if part.goals > 1 else '' }}</span>
+                        {% endif %}
+                        {% if part.assists is not none and part.assists > 0 %}
+                        <span class="badge bg-primary">{{ part.assists }} passe{{ 's' if part.assists > 1 else '' }}</span>
+                        {% endif %}
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-muted small mb-0">Aucune participation à un match enregistrée pour le moment.</p>
+            {% endif %}
         </div>
 
         <div class="card-clean p-4">

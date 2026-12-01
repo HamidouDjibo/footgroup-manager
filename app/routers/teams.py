@@ -1,3 +1,4 @@
+from urllib.parse import quote
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
@@ -7,6 +8,7 @@ from app.database import get_db
 from app.dependencies import get_current_user, validate_csrf
 from app.models.team import TEAM_COLORS
 from app.models.user import User
+from app.services.stats_service import get_team_stats
 from app.services.team_service import (
     add_player_to_team,
     create_team,
@@ -119,11 +121,14 @@ def _build_squad_context(request: Request, db: Session, team_id: int, squad_erro
 def team_detail(
     request: Request,
     team_id: int,
+    error: str = "",
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     squad_ctx = _build_squad_context(request, db, team_id)
     team = squad_ctx["team"]
+    team_stats = get_team_stats(db, team.id)
+
     return templates.TemplateResponse(
         request=request,
         name="teams/detail.html",
@@ -132,6 +137,8 @@ def team_detail(
             "active_nav": "teams",
             "app_name": settings.APP_NAME,
             "current_user": current_user,
+            "team_stats": team_stats,
+            "error": error or None,
             **squad_ctx,
         },
     )
@@ -308,5 +315,12 @@ def team_delete_submit(
     if not team:
         raise HTTPException(status_code=404, detail="Équipe introuvable.")
 
-    delete_team(db, team)
+    try:
+        delete_team(db, team)
+    except ValueError as exc:
+        return RedirectResponse(
+            url=f"/teams/{team.id}?error={quote(str(exc))}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
     return RedirectResponse(url="/teams", status_code=status.HTTP_303_SEE_OTHER)

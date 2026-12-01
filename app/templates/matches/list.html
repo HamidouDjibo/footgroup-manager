@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+    <div>
+        <h1 class="h4 fw-bold mb-1">Matchs & Statistiques</h1>
+        <p class="text-muted small mb-0">
+            Historique des rencontres et performances individuelles du groupe
+        </p>
+    </div>
+    <a href="/matches/new" class="btn btn-success fw-semibold align-self-start align-self-sm-auto">
+        <i class="bi bi-plus-circle-fill me-1"></i> Enregistrer un match
+    </a>
+</div>
+
+{% if error %}
+<div class="alert alert-danger d-flex align-items-center gap-2 py-2 small mb-4" role="alert">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <div>{{ error }}</div>
+</div>
+{% endif %}
+
+<!-- Indicateurs globaux -->
+<div class="row g-2 g-md-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card-clean p-3">
+            <div class="text-muted small">Matchs joués</div>
+            <div class="fs-4 fw-bold text-dark">{{ summary.total }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card-clean p-3">
+            <div class="text-muted small">Victoires</div>
+            <div class="fs-4 fw-bold text-success">{{ summary.wins }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card-clean p-3">
+            <div class="text-muted small">Nuls / Défaites</div>
+            <div class="fs-4 fw-bold text-dark">{{ summary.draws }} <span class="text-muted fw-normal fs-6">/ {{ summary.losses }}</span></div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card-clean p-3">
+            <div class="text-muted small">Buts inscrits</div>
+            <div class="fs-4 fw-bold text-primary">{{ summary.goals_for }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtres -->
+<div class="card-clean p-3 mb-4">
+    <form method="get" action="/matches" class="row g-2 align-items-center">
+        <div class="col-12 col-md-5">
+            <select name="team_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">Toutes les équipes du groupe</option>
+                {% for t in teams %}
+                <option value="{{ t.id }}" {% if selected_team_id == t.id %}selected{% endif %}>{{ t.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-8 col-md-4">
+            <select name="result" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">Tous les résultats</option>
+                <option value="WIN" {% if selected_result == 'WIN' %}selected{% endif %}>Victoires uniquement</option>
+                <option value="DRAW" {% if selected_result == 'DRAW' %}selected{% endif %}>Matchs nuls uniquement</option>
+                <option value="LOSS" {% if selected_result == 'LOSS' %}selected{% endif %}>Défaites uniquement</option>
+            </select>
+        </div>
+        <div class="col-4 col-md-3 text-end">
+            {% if selected_team_id or selected_result %}
+            <a href="/matches" class="btn btn-outline-secondary btn-sm w-100">Réinitialiser</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<div class="row g-4">
+    <!-- Liste des rencontres -->
+    <div class="col-12 col-lg-8">
+        {% if matches %}
+        <div class="d-flex flex-column gap-3">
+            {% for match in matches %}
+            <a href="/matches/{{ match.id }}" class="text-decoration-none text-reset">
+                <div class="card-clean p-3 p-sm-4">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2 small text-muted">
+                        <span>
+                            <i class="bi bi-calendar3 me-1"></i>{{ match.match_date.strftime('%d/%m/%Y') }}
+                            {% if match.location %} · <i class="bi bi-geo-alt me-1"></i>{{ match.location }}{% endif %}
+                        </span>
+                        <span class="badge {{ match.result_badge_classes }}">{{ match.result_label }}</span>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between gap-2 my-2">
+                        <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
+                            <span class="badge {{ match.team.badge_classes }} p-2"><i class="bi bi-shield-fill"></i></span>
+                            <span class="fw-bold text-dark text-truncate">{{ match.team.name }}</span>
+                        </div>
+
+                        <div class="px-3 py-1 bg-light border rounded-3 fw-bold fs-5 text-nowrap">
+                            {{ match.team_score }} - {{ match.opponent_score }}
+                        </div>
+
+                        <div class="text-end min-w-0 flex-grow-1">
+                            <span class="fw-semibold text-dark text-truncate d-block">{{ match.opponent_name }}</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 mt-2 border-top d-flex justify-content-between align-items-center small text-muted">
+                        <span>
+                            <i class="bi bi-people me-1"></i>{{ match.participations | length }} joueur{{ 's' if (match.participations | length) > 1 else '' }}
+                        </span>
+                        <span class="text-success fw-medium">Voir la feuille de match <i class="bi bi-chevron-right"></i></span>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="card-clean p-5 text-center">
+            <div class="text-muted mb-2"><i class="bi bi-calendar-x fs-1"></i></div>
+            {% if summary.total == 0 %}
+            <h2 class="h6 fw-bold mb-1">Aucun match enregistré</h2>
+            <p class="text-muted small mb-3">
+                Enregistrez votre première rencontre pour démarrer le suivi des résultats et statistiques.
+            </p>
+            <a href="/matches/new" class="btn btn-success btn-sm">
+                <i class="bi bi-plus-circle-fill me-1"></i> Enregistrer un premier match
+            </a>
+            {% else %}
+            <h2 class="h6 fw-bold mb-1">Aucun match trouvé</h2>
+            <p class="text-muted small mb-3">
+                Aucune rencontre ne correspond aux filtres sélectionnés.
+            </p>
+            <a href="/matches" class="btn btn-outline-secondary btn-sm">Réinitialiser les filtres</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Classement individuel -->
+    <div class="col-12 col-lg-4">
+        <div class="card-clean p-4">
+            <h2 class="h6 fw-bold mb-3">
+                <i class="bi bi-award-fill text-warning me-2"></i>Classement Buteurs & Passeurs
+            </h2>
+
+            {% if leaderboard %}
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0 small">
+                    <thead class="text-muted">
+                        <tr>
+                            <th>Joueur</th>
+                            <th class="text-center" title="Matchs joués">MJ</th>
+                            <th class="text-center" title="Buts">Buts</th>
+                            <th class="text-center" title="Passes décisives">Passes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in leaderboard %}
+                        <tr>
+                            <td>
+                                <a href="/players/{{ row.player.id }}" class="text-decoration-none fw-semibold text-dark">
+                                    {{ row.player.display_name }}
+                                </a>
+                            </td>
+                            <td class="text-center text-muted">{{ row.matches_played }}</td>
+                            <td class="text-center fw-bold text-success">{{ row.goals }}</td>
+                            <td class="text-center text-muted">
+                                {{ row.assists if row.has_known_assists else '—' }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted small mb-0">
+                Les statistiques individuelles apparaîtront dès qu'une feuille de match sera enregistrée.
+            </p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

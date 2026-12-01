@@ -5,10 +5,22 @@
     <a href="/teams" class="text-decoration-none text-muted small">
         <i class="bi bi-arrow-left me-1"></i> Toutes les équipes
     </a>
-    <a href="/teams/{{ team.id }}/edit" class="btn btn-outline-primary btn-sm">
-        <i class="bi bi-pencil-square me-1"></i> Modifier l'équipe
-    </a>
+    <div class="d-flex gap-2">
+        <a href="/matches/new?team_id={{ team.id }}" class="btn btn-success btn-sm">
+            <i class="bi bi-plus-circle me-1"></i> Nouveau match
+        </a>
+        <a href="/teams/{{ team.id }}/edit" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-pencil-square me-1"></i> Modifier
+        </a>
+    </div>
 </div>
+
+{% if error %}
+<div class="alert alert-danger d-flex align-items-center gap-2 py-2 small mb-3" role="alert">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <div>{{ error }}</div>
+</div>
+{% endif %}
 
 <div class="row g-4">
     <!-- Colonne gauche : Identité et statistiques collectives -->
@@ -43,12 +55,58 @@
         </div>
 
         <div class="card-clean p-4">
-            <h2 class="h6 fw-bold mb-2">
+            <h2 class="h6 fw-bold mb-3">
                 <i class="bi bi-trophy-fill text-success me-2"></i>Bilan & Résultats
             </h2>
-            <p class="text-muted small mb-0">
-                Le nombre de matchs joués, les victoires/nuls/défaites et l'historique des rencontres s'afficheront ici dès la Phase 5.
-            </p>
+
+            <div class="row g-2 text-center mb-3">
+                <div class="col-3">
+                    <div class="bg-light rounded p-2 border">
+                        <div class="fw-bold fs-5">{{ team_stats.matches_played }}</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Joués</div>
+                    </div>
+                </div>
+                <div class="col-3">
+                    <div class="bg-light rounded p-2 border">
+                        <div class="fw-bold fs-5 text-success">{{ team_stats.wins }}</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Victoires</div>
+                    </div>
+                </div>
+                <div class="col-3">
+                    <div class="bg-light rounded p-2 border">
+                        <div class="fw-bold fs-5 text-warning-emphasis">{{ team_stats.draws }}</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Nuls</div>
+                    </div>
+                </div>
+                <div class="col-3">
+                    <div class="bg-light rounded p-2 border">
+                        <div class="fw-bold fs-5 text-danger">{{ team_stats.losses }}</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Défaites</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between small text-muted bg-light p-2 rounded border mb-3">
+                <span>Buts : <strong class="text-dark">{{ team_stats.goals_for }}</strong> / {{ team_stats.goals_against }}</span>
+                <span>Diff. : <strong class="text-dark">{{ '+' if team_stats.goal_diff > 0 else '' }}{{ team_stats.goal_diff }}</strong></span>
+                <span>Victoires : <strong class="text-dark">{{ team_stats.win_rate }}%</strong></span>
+            </div>
+
+            {% if team_stats.recent_matches %}
+            <div class="list-group list-group-flush small">
+                {% for m in team_stats.recent_matches %}
+                <a href="/matches/{{ m.id }}" class="list-group-item list-group-item-action px-0 d-flex justify-content-between align-items-center">
+                    <div class="text-truncate me-2">
+                        <span class="text-muted me-1">{{ m.match_date.strftime('%d/%m') }}</span>
+                        <span class="fw-semibold">vs {{ m.opponent_name }}</span>
+                    </div>
+                    <span class="badge {{ m.result_badge_classes }}">{{ m.team_score }} - {{ m.opponent_score }}</span>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-muted small mb-0">Aucun match disputé par cette équipe pour le moment.</p>
+            {% endif %}
         </div>
     </div>
 

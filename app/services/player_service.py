@@ -2,6 +2,7 @@ from datetime import date
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.models.match import MatchParticipation
 from app.models.player import Player
 from app.models.team import TeamMember
 from app.services.image_service import delete_player_photo
@@ -168,6 +169,14 @@ def toggle_player_active(db: Session, player: Player) -> Player:
 
 
 def delete_player(db: Session, player: Player) -> None:
+    match_count = db.scalar(
+        select(func.count(MatchParticipation.id)).where(MatchParticipation.player_id == player.id)
+    ) or 0
+    if match_count > 0:
+        raise ValueError(
+            "Impossible de supprimer ce joueur car il figure sur des feuilles de match. Utilisez plutôt le bouton « Archiver »."
+        )
+
     if player.photo_path:
         delete_player_photo(player.photo_path)
     db.delete(player)

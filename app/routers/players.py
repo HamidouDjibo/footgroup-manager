@@ -1,3 +1,4 @@
+from urllib.parse import quote
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
@@ -19,6 +20,7 @@ from app.services.player_service import (
     toggle_player_active,
     update_player,
 )
+from app.services.stats_service import get_player_stats
 from app.templating import templates
 
 router = APIRouter(prefix="/players", tags=["Joueurs"])
@@ -49,7 +51,6 @@ def players_list(
         "status_filter": status_filter,
     }
 
-    # Si la requête provient de HTMX (recherche/filtre), on renvoie uniquement la grille
     if request.headers.get("HX-Request"):
         return templates.TemplateResponse(
             request=request,
@@ -163,12 +164,15 @@ async def create_player_submit(
 def player_detail(
     request: Request,
     player_id: int,
+    error: str = "",
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     player = get_player_by_id(db, player_id)
     if not player:
         raise HTTPException(status_code=404, detail="Joueur introuvable.")
+
+    stats = get_player_stats(db, player.id)
 
     return templates.TemplateResponse(
         request=request,
@@ -179,6 +183,8 @@ def player_detail(
             "app_name": settings.APP_NAME,
             "current_user": current_user,
             "player": player,
+            "stats": stats,
+            "error": error or None,
         },
     )
 
@@ -321,7 +327,14 @@ def player_delete_submit(
     if not player:
         raise HTTPException(status_code=404, detail="Joueur introuvable.")
 
-    delete_player(db, player)
+    try:
+        delete_player(db, player)
+    except ValueError as exc:
+        return RedirectResponse(
+            url=f"/players/{player.id}?error={quote(str(exc))}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
     return RedirectResponse(
         url="/players",
         status_code=status.HTTP_303_SEE_OTHER,

@@ -1,6 +1,7 @@
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+from app.models.match import Match
 from app.models.player import Player
 from app.models.team import TEAM_COLOR_LABELS, Team, TeamMember
 
@@ -158,5 +159,13 @@ def remove_player_from_team(db: Session, team_id: int, player_id: int) -> None:
 
 
 def delete_team(db: Session, team: Team) -> None:
+    match_count = db.scalar(
+        select(func.count(Match.id)).where(Match.team_id == team.id)
+    ) or 0
+    if match_count > 0:
+        raise ValueError(
+            "Impossible de supprimer cette équipe car elle possède un historique de matchs enregistrés."
+        )
+
     db.delete(team)
     db.commit()
