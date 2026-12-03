@@ -9,7 +9,7 @@ from app.database import Base
 if TYPE_CHECKING:
     from app.models.finance import CashTransaction
     from app.models.match import MatchParticipation
-    from app.models.team import TeamMember
+    from app.models.team import Team, TeamMember
 
 POSITIONS = [
     ("GK", "Gardien"),
@@ -60,6 +60,17 @@ class Player(Base):
     cash_transactions: Mapped[list["CashTransaction"]] = relationship(
         back_populates="player",
     )
+
+    @property
+    def teams(self) -> list["Team"]:
+        return [tm.team for tm in self.team_memberships if tm.team is not None]
+
+    def belongs_to_any_team(self, team_ids: set[int] | None) -> bool:
+        if team_ids is None:
+            return True
+        if not team_ids:
+            return False
+        return any(tm.team_id in team_ids for tm in self.team_memberships)
 
     @property
     def full_identity(self) -> str:

@@ -5,9 +5,11 @@
     <a href="/matches" class="text-decoration-none text-muted small">
         <i class="bi bi-arrow-left me-1"></i> Tous les matchs
     </a>
+    {% if can_manage_match %}
     <a href="/matches/{{ match.id }}/edit" class="btn btn-outline-primary btn-sm">
         <i class="bi bi-pencil-square me-1"></i> Modifier la feuille
     </a>
+    {% endif %}
 </div>
 
 <!-- Carte du score et du résultat -->
@@ -121,10 +123,13 @@
     {% else %}
     <p class="text-muted small mb-0">
         Aucun joueur n'a été coché sur cette feuille de match.
+        {% if can_manage_match %}
         <a href="/matches/{{ match.id }}/edit" class="text-success fw-semibold text-decoration-none ms-1">Compléter la feuille</a>
+        {% endif %}
     </p>
     {% endif %}
 
+    {% if can_manage_match %}
     <div class="mt-4 pt-3 border-top">
         <form
             method="post"
@@ -137,5 +142,6 @@
             </button>
         </form>
     </div>
+    {% endif %}
 </div>
 {% endblock %}

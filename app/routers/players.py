@@ -5,8 +5,13 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
-from app.dependencies import get_current_user, validate_csrf
-from app.models.player import POSITIONS, STRONG_FEET
+from app.dependencies import (
+    PermissionDeniedException,
+    get_current_user,
+    require_admin,
+    validate_csrf,
+)
+from app.models.player import POSITIONS, STRONG_FEET, Player
 from app.models.user import User
 from app.services.finance_service import get_player_finance_summary
 from app.services.image_service import delete_player_photo, save_player_photo
@@ -22,9 +27,22 @@ from app.services.player_service import (
     update_player,
 )
 from app.services.stats_service import get_player_stats
+from app.services.team_service import add_player_to_team, get_team_by_id
 from app.templating import templates
 
 router = APIRouter(prefix="/players", tags=["Joueurs"])
+
+
+def _can_create_player(user: User) -> bool:
+    return user.is_admin or (user.is_captain and user.managed_team_id is not None)
+
+
+def _can_edit_player(user: User, player: Player) -> bool:
+    if user.is_admin:
+        return True
+    if user.is_captain and user.managed_team_id is not None:
+        return player.belongs_to_any_team({user.managed_team_id})
+    return False
 
 
 @router.get("", response_class=HTMLResponse)
@@ -36,14 +54,22 @@ def players_list(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    players = list_players(db, search=q, position=position, status_filter=status_filter)
-    counts = get_player_counts(db)
+    allowed_ids = current_user.readable_team_ids
+    players = list_players(
+        db,
+        search=q,
+        position=position,
+        status_filter=status_filter,
+        allowed_team_ids=allowed_ids,
+    )
+    counts = get_player_counts(db, allowed_team_ids=allowed_ids)
 
     context = {
         "page_title": "Joueurs",
         "active_nav": "players",
         "app_name": settings.APP_NAME,
         "current_user": current_user,
+        "can_create_player": _can_create_player(current_user),
         "players": players,
         "counts": counts,
         "positions": POSITIONS,
@@ -71,6 +97,11 @@ def new_player_form(
     request: Request,
     current_user: User = Depends(get_current_user),
 ):
+    if not _can_create_player(current_user):
+        raise PermissionDeniedException(
+            "Seul l'administrateur ou un capitaine d'équipe peut créer une fiche joueur."
+        )
+
     return templates.TemplateResponse(
         request=request,
         name="players/form.html",
@@ -105,6 +136,11 @@ async def create_player_submit(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    if not _can_create_player(current_user):
+        raise PermissionDeniedException(
+            "Seul l'administrateur ou un capitaine d'équipe peut créer une fiche joueur."
+        )
+
     saved_photo_name: str | None = None
     try:
         parsed_birth_date = parse_optional_date(birth_date)
@@ -126,6 +162,13 @@ async def create_player_submit(
             photo_path=saved_photo_name,
             notes=notes,
         )
+
+        # Si le créateur est un capitaine, rattache automatiquement le joueur à son équipe
+        if current_user.is_captain and current_user.managed_team_id:
+            managed_team = get_team_by_id(db, current_user.managed_team_id)
+            if managed_team:
+                add_player_to_team(db, managed_team, player.id)
+
         return RedirectResponse(
             url=f"/players/{player.id}",
             status_code=status.HTTP_303_SEE_OTHER,
@@ -173,8 +216,15 @@ def player_detail(
     if not player:
         raise HTTPException(status_code=404, detail="Joueur introuvable.")
 
-    stats = get_player_stats(db, player.id)
-    finance_summary = get_player_finance_summary(db, player.id)
+    allowed_ids = current_user.readable_team_ids
+    is_own_profile = current_user.player_id == player.id
+    if not current_user.is_admin and not is_own_profile and not player.belongs_to_any_team(allowed_ids):
+        raise PermissionDeniedException(
+            "Vous n'avez pas accès à la fiche d'un joueur extérieur à votre équipe."
+        )
+
+    stats = get_player_stats(db, player.id, allowed_team_ids=allowed_ids)
+    finance_summary = get_player_finance_summary(db, player.id, allowed_team_ids=allowed_ids)
 
     return templates.TemplateResponse(
         request=request,
@@ -184,6 +234,7 @@ def player_detail(
             "active_nav": "players",
             "app_name": settings.APP_NAME,
             "current_user": current_user,
+            "can_edit_player": _can_edit_player(current_user, player),
             "player": player,
             "stats": stats,
             "finance_summary": finance_summary,
@@ -202,6 +253,10 @@ def edit_player_form(
     player = get_player_by_id(db, player_id)
     if not player:
         raise HTTPException(status_code=404, detail="Joueur introuvable.")
+    if not _can_edit_player(current_user, player):
+        raise PermissionDeniedException(
+            "Vous n'êtes pas autorisé à modifier la fiche de ce joueur."
+        )
 
     return templates.TemplateResponse(
         request=request,
@@ -242,6 +297,10 @@ async def edit_player_submit(
     player = get_player_by_id(db, player_id)
     if not player:
         raise HTTPException(status_code=404, detail="Joueur introuvable.")
+    if not _can_edit_player(current_user, player):
+        raise PermissionDeniedException(
+            "Vous n'êtes pas autorisé à modifier la fiche de ce joueur."
+        )
 
     new_photo_name: str | None = None
     try:
@@ -311,6 +370,10 @@ def player_toggle_active(
     player = get_player_by_id(db, player_id)
     if not player:
         raise HTTPException(status_code=404, detail="Joueur introuvable.")
+    if not _can_edit_player(current_user, player):
+        raise PermissionDeniedException(
+            "Vous n'êtes pas autorisé à archiver ou réactiver ce joueur."
+        )
 
     toggle_player_active(db, player)
     return RedirectResponse(
@@ -323,7 +386,7 @@ def player_toggle_active(
 def player_delete_submit(
     player_id: int,
     _: None = Depends(validate_csrf),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     player = get_player_by_id(db, player_id)

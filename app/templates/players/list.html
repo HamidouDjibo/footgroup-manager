@@ -11,9 +11,11 @@
             {% endif %}
         </p>
     </div>
+    {% if can_create_player %}
     <a href="/players/new" class="btn btn-success fw-semibold align-self-start align-self-sm-auto">
         <i class="bi bi-person-plus-fill me-1"></i> Ajouter un joueur
     </a>
+    {% endif %}
 </div>
 
 <!-- Barre de recherche et filtres HTMX -->

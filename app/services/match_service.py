@@ -19,7 +19,11 @@ def list_matches(
     db: Session,
     team_id: int | None = None,
     result_filter: str = "",
+    allowed_team_ids: set[int] | None = None,
 ) -> list[Match]:
+    if allowed_team_ids is not None and len(allowed_team_ids) == 0:
+        return []
+
     stmt = (
         select(Match)
         .options(
@@ -29,6 +33,8 @@ def list_matches(
         .order_by(Match.match_date.desc(), Match.id.desc())
     )
 
+    if allowed_team_ids is not None:
+        stmt = stmt.where(Match.team_id.in_(allowed_team_ids))
     if team_id:
         stmt = stmt.where(Match.team_id == team_id)
     if result_filter in ("WIN", "DRAW", "LOSS"):
@@ -65,11 +71,12 @@ def get_players_for_match_form(
     db: Session,
     preferred_team_id: int | None = None,
     existing_match: Match | None = None,
+    allowed_team_ids: set[int] | None = None,
 ) -> list[dict]:
     """
     Prépare la liste ordonnée des joueurs pour la feuille de match :
     1. Membres de l'équipe sélectionnée en tête
-    2. Autres joueurs actifs du groupe
+    2. Autres joueurs autorisés du groupe
     3. Joueurs archivés uniquement s'ils figuraient déjà sur la feuille modifiée
     """
     existing_ids = {p.player_id for p in existing_match.participations} if existing_match else set()
@@ -86,6 +93,13 @@ def get_players_for_match_form(
         if not player.is_active and player.id not in existing_ids:
             continue
         team_ids = {tm.team_id for tm in player.team_memberships}
+        if (
+            allowed_team_ids is not None
+            and player.id not in existing_ids
+            and not (team_ids & allowed_team_ids)
+        ):
+            continue
+
         is_team_member = preferred_team_id in team_ids if preferred_team_id else False
         entries.append(
             {
@@ -248,7 +262,6 @@ def update_match(
     match.location = (location or "").strip() or None
     match.notes = (notes or "").strip() or None
 
-    # Remplace proprement l'ancienne feuille de match
     match.participations.clear()
     db.flush()
     match.participations.extend(participations)

@@ -5,13 +5,35 @@ from app.models.match import Match, MatchParticipation
 from app.models.player import Player
 
 
-def get_player_stats(db: Session, player_id: int) -> dict:
-    """Calcule les statistiques individuelles complètes d'un joueur."""
+def get_player_stats(
+    db: Session,
+    player_id: int,
+    allowed_team_ids: set[int] | None = None,
+) -> dict:
+    """Calcule les statistiques individuelles complètes d'un joueur (filtrées par périmètre d'équipe)."""
+    if allowed_team_ids is not None and len(allowed_team_ids) == 0:
+        return {
+            "matches_played": 0,
+            "goals": 0,
+            "assists": 0,
+            "has_known_assists": False,
+            "decisive_actions": 0,
+            "goals_per_match": 0.0,
+            "wins": 0,
+            "draws": 0,
+            "losses": 0,
+            "recent_participations": [],
+        }
+
     stmt = (
         select(MatchParticipation)
+        .join(Match, Match.id == MatchParticipation.match_id)
         .where(MatchParticipation.player_id == player_id)
         .options(joinedload(MatchParticipation.match).joinedload(Match.team))
     )
+    if allowed_team_ids is not None:
+        stmt = stmt.where(Match.team_id.in_(allowed_team_ids))
+
     participations = list(db.scalars(stmt).all())
     participations.sort(
         key=lambda p: (p.match.match_date, p.match.id),
@@ -73,9 +95,19 @@ def get_team_stats(db: Session, team_id: int) -> dict:
     }
 
 
-def get_global_match_summary(db: Session) -> dict:
-    """Synthèse globale des rencontres enregistrées."""
-    matches = list(db.scalars(select(Match)).all())
+def get_global_match_summary(
+    db: Session,
+    allowed_team_ids: set[int] | None = None,
+) -> dict:
+    """Synthèse des rencontres enregistrées (globale ou restreinte aux équipes autorisées)."""
+    if allowed_team_ids is not None and len(allowed_team_ids) == 0:
+        return {"total": 0, "wins": 0, "draws": 0, "losses": 0, "goals_for": 0}
+
+    stmt = select(Match)
+    if allowed_team_ids is not None:
+        stmt = stmt.where(Match.team_id.in_(allowed_team_ids))
+
+    matches = list(db.scalars(stmt).all())
     return {
         "total": len(matches),
         "wins": sum(1 for m in matches if m.result == "WIN"),
@@ -85,8 +117,15 @@ def get_global_match_summary(db: Session) -> dict:
     }
 
 
-def get_player_leaderboard(db: Session, limit: int = 10) -> list[dict]:
+def get_player_leaderboard(
+    db: Session,
+    limit: int = 10,
+    allowed_team_ids: set[int] | None = None,
+) -> list[dict]:
     """Classement des joueurs par buts puis passes décisives."""
+    if allowed_team_ids is not None and len(allowed_team_ids) == 0:
+        return []
+
     stmt = (
         select(
             Player,
@@ -98,6 +137,7 @@ def get_player_leaderboard(db: Session, limit: int = 10) -> list[dict]:
             ).label("known_assists_count"),
         )
         .join(MatchParticipation, MatchParticipation.player_id == Player.id)
+        .join(Match, Match.id == MatchParticipation.match_id)
         .group_by(Player.id)
         .order_by(
             func.coalesce(func.sum(MatchParticipation.goals), 0).desc(),
@@ -107,6 +147,9 @@ def get_player_leaderboard(db: Session, limit: int = 10) -> list[dict]:
         )
         .limit(limit)
     )
+
+    if allowed_team_ids is not None:
+        stmt = stmt.where(Match.team_id.in_(allowed_team_ids))
 
     rows = db.execute(stmt).all()
     leaderboard: list[dict] = []

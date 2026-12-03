@@ -13,6 +13,7 @@
             Suivi des caisses par équipe, cotisations des membres et dépenses
         </p>
     </div>
+    {% if can_create_transaction %}
     <div class="d-flex gap-2 flex-wrap">
         <a href="/finance/new?type=INCOME{% if selected_team_id %}&team_id={{ selected_team_id }}{% endif %}" class="btn btn-success fw-semibold">
             <i class="bi bi-plus-circle-fill me-1"></i> Entrée / Cotisation
@@ -21,6 +22,7 @@
             <i class="bi bi-dash-circle me-1"></i> Dépense
         </a>
     </div>
+    {% endif %}
 </div>
 
 <!-- Soldes par équipe -->
@@ -147,7 +149,9 @@
                             <th>Équipe & Nature</th>
                             <th class="d-none d-sm-table-cell">Joueur</th>
                             <th class="text-end">Montant</th>
+                            {% if can_create_transaction %}
                             <th class="text-end" style="width: 90px;">Actions</th>
+                            {% endif %}
                         </tr>
                     </thead>
                     <tbody>
@@ -188,7 +192,9 @@
                             <td class="text-end fw-bold text-nowrap {{ 'text-success' if tx.is_income else 'text-danger' }}">
                                 {{ '+' if tx.is_income else '-' }} {{ tx.amount_fcfa | fcfa }}
                             </td>
+                            {% if can_create_transaction %}
                             <td class="text-end text-nowrap">
+                                {% if current_user.can_manage_team(tx.team_id) %}
                                 <a href="/finance/{{ tx.id }}/edit" class="btn btn-outline-secondary btn-sm py-0 px-2" title="Modifier">
                                     <i class="bi bi-pencil"></i>
                                 </a>
@@ -203,7 +209,11 @@
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>
+                                {% else %}
+                                <span class="text-muted" title="Lecture seule">—</span>
+                                {% endif %}
                             </td>
+                            {% endif %}
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -214,11 +224,17 @@
                 <div class="text-muted mb-2"><i class="bi bi-wallet2 fs-1"></i></div>
                 <h3 class="h6 fw-bold mb-1">Aucun mouvement financier</h3>
                 <p class="text-muted small mb-3">
+                    {% if can_create_transaction %}
                     Enregistrez une première cotisation ou dépense pour démarrer le suivi de la caisse.
+                    {% else %}
+                    Aucun mouvement financier n'a encore été enregistré pour votre équipe.
+                    {% endif %}
                 </p>
+                {% if can_create_transaction %}
                 <a href="/finance/new?type=INCOME{% if selected_team_id %}&team_id={{ selected_team_id }}{% endif %}" class="btn btn-success btn-sm">
                     <i class="bi bi-plus-circle-fill me-1"></i> Enregistrer une cotisation
                 </a>
+                {% endif %}
             </div>
             {% endif %}
         </div>

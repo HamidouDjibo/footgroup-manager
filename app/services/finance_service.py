@@ -35,9 +35,26 @@ def parse_positive_amount(raw_value: str) -> int:
     return amount
 
 
-def get_cash_summary(db: Session, team_id: int | None = None) -> dict:
-    """Calcule le total des entrées, des dépenses et le solde (global ou pour une équipe)."""
-    base_filter = [CashTransaction.team_id == team_id] if team_id else []
+def get_cash_summary(
+    db: Session,
+    team_id: int | None = None,
+    allowed_team_ids: set[int] | None = None,
+) -> dict:
+    """Calcule le total des entrées, des dépenses et le solde (global, par périmètre ou par équipe)."""
+    if allowed_team_ids is not None and len(allowed_team_ids) == 0:
+        return {
+            "total_income": 0,
+            "total_expense": 0,
+            "balance": 0,
+            "income_count": 0,
+            "expense_count": 0,
+        }
+
+    base_filter = []
+    if allowed_team_ids is not None:
+        base_filter.append(CashTransaction.team_id.in_(allowed_team_ids))
+    if team_id:
+        base_filter.append(CashTransaction.team_id == team_id)
 
     total_income = (
         db.scalar(
@@ -87,8 +104,14 @@ def get_cash_summary(db: Session, team_id: int | None = None) -> dict:
     }
 
 
-def get_teams_cash_summary(db: Session) -> list[dict]:
-    """Retourne le solde de caisse détaillé de chaque équipe."""
+def get_teams_cash_summary(
+    db: Session,
+    allowed_team_ids: set[int] | None = None,
+) -> list[dict]:
+    """Retourne le solde de caisse détaillé des équipes accessibles."""
+    if allowed_team_ids is not None and len(allowed_team_ids) == 0:
+        return []
+
     income_case = case((CashTransaction.type == "INCOME", CashTransaction.amount_fcfa), else_=0)
     expense_case = case((CashTransaction.type == "EXPENSE", CashTransaction.amount_fcfa), else_=0)
 
@@ -102,6 +125,9 @@ def get_teams_cash_summary(db: Session) -> list[dict]:
         .group_by(Team.id)
         .order_by(Team.name.asc())
     )
+    if allowed_team_ids is not None:
+        stmt = stmt.where(Team.id.in_(allowed_team_ids))
+
     rows = db.execute(stmt).all()
     summaries: list[dict] = []
     for team, total_income, total_expense in rows:
@@ -124,7 +150,11 @@ def list_transactions(
     tx_type: str = "",
     category: str = "",
     player_id: int | None = None,
+    allowed_team_ids: set[int] | None = None,
 ) -> list[CashTransaction]:
+    if allowed_team_ids is not None and len(allowed_team_ids) == 0:
+        return []
+
     stmt = (
         select(CashTransaction)
         .options(
@@ -134,6 +164,8 @@ def list_transactions(
         .order_by(CashTransaction.transaction_date.desc(), CashTransaction.id.desc())
     )
 
+    if allowed_team_ids is not None:
+        stmt = stmt.where(CashTransaction.team_id.in_(allowed_team_ids))
     if team_id:
         stmt = stmt.where(CashTransaction.team_id == team_id)
     if tx_type in ("INCOME", "EXPENSE"):
@@ -158,12 +190,21 @@ def get_transaction_by_id(db: Session, tx_id: int) -> CashTransaction | None:
     return db.scalar(stmt)
 
 
-def get_players_contribution_summary(db: Session, team_id: int | None = None) -> list[dict]:
-    """Retourne le cumul des entrées financières par joueur (global ou filtré par équipe)."""
+def get_players_contribution_summary(
+    db: Session,
+    team_id: int | None = None,
+    allowed_team_ids: set[int] | None = None,
+) -> list[dict]:
+    """Retourne le cumul des entrées financières par joueur (filtré par équipe ou périmètre)."""
+    if allowed_team_ids is not None and len(allowed_team_ids) == 0:
+        return []
+
     join_conditions = [
         CashTransaction.player_id == Player.id,
         CashTransaction.type == "INCOME",
     ]
+    if allowed_team_ids is not None:
+        join_conditions.append(CashTransaction.team_id.in_(allowed_team_ids))
     if team_id:
         join_conditions.append(CashTransaction.team_id == team_id)
 
@@ -185,6 +226,11 @@ def get_players_contribution_summary(db: Session, team_id: int | None = None) ->
     if team_id:
         member_subq = select(TeamMember.player_id).where(TeamMember.team_id == team_id)
         stmt = stmt.where(Player.id.in_(member_subq))
+    elif allowed_team_ids is not None:
+        member_subq = select(TeamMember.player_id).where(
+            TeamMember.team_id.in_(allowed_team_ids)
+        )
+        stmt = stmt.where(Player.id.in_(member_subq))
 
     rows = db.execute(stmt).all()
     results: list[dict] = []
@@ -203,14 +249,30 @@ def get_players_contribution_summary(db: Session, team_id: int | None = None) ->
     return results
 
 
-def get_player_finance_summary(db: Session, player_id: int) -> dict:
-    """Calcule l'historique financier complet (entrées et dépenses) associé à un joueur."""
+def get_player_finance_summary(
+    db: Session,
+    player_id: int,
+    allowed_team_ids: set[int] | None = None,
+) -> dict:
+    """Calcule l'historique financier complet associé à un joueur dans le périmètre autorisé."""
+    if allowed_team_ids is not None and len(allowed_team_ids) == 0:
+        return {
+            "total_contributed": 0,
+            "contributions_count": 0,
+            "total_expenses": 0,
+            "expenses_count": 0,
+            "recent_transactions": [],
+        }
+
     stmt = (
         select(CashTransaction)
         .where(CashTransaction.player_id == player_id)
         .options(joinedload(CashTransaction.team))
         .order_by(CashTransaction.transaction_date.desc(), CashTransaction.id.desc())
     )
+    if allowed_team_ids is not None:
+        stmt = stmt.where(CashTransaction.team_id.in_(allowed_team_ids))
+
     transactions = list(db.scalars(stmt).all())
 
     incomes = [tx for tx in transactions if tx.type == "INCOME"]

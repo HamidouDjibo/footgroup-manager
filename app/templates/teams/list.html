@@ -8,9 +8,11 @@
             {{ teams | length }} équipe{{ 's' if (teams | length) > 1 else '' }} enregistrée{{ 's' if (teams | length) > 1 else '' }}
         </p>
     </div>
+    {% if current_user.is_admin %}
     <a href="/teams/new" class="btn btn-success fw-semibold align-self-start align-self-sm-auto">
         <i class="bi bi-plus-circle-fill me-1"></i> Créer une équipe
     </a>
+    {% endif %}
 </div>
 
 {% if teams %}
@@ -54,13 +56,19 @@
 {% else %}
 <div class="card-clean p-5 text-center">
     <div class="text-muted mb-2"><i class="bi bi-shield-shaded fs-1"></i></div>
-    <h2 class="h6 fw-bold mb-1">Aucune équipe créée</h2>
+    <h2 class="h6 fw-bold mb-1">Aucune équipe disponible</h2>
     <p class="text-muted small mb-3">
+        {% if current_user.is_admin %}
         Créez une ou plusieurs équipes au sein du groupe pour organiser vos effectifs et vos rencontres.
+        {% else %}
+        Vous n'êtes encore rattaché à aucune équipe. Contactez l'administrateur du groupe.
+        {% endif %}
     </p>
+    {% if current_user.is_admin %}
     <a href="/teams/new" class="btn btn-success btn-sm">
         <i class="bi bi-plus-circle-fill me-1"></i> Créer une première équipe
     </a>
+    {% endif %}
 </div>
 {% endif %}
 {% endblock %}

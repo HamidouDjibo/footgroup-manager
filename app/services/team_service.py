@@ -1,5 +1,5 @@
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy.orm import Session, selectinload
 
 from app.models.finance import CashTransaction
 from app.models.match import Match
@@ -7,12 +7,18 @@ from app.models.player import Player
 from app.models.team import TEAM_COLOR_LABELS, Team, TeamMember
 
 
-def list_teams(db: Session) -> list[Team]:
+def list_teams(db: Session, allowed_team_ids: set[int] | None = None) -> list[Team]:
+    if allowed_team_ids is not None and len(allowed_team_ids) == 0:
+        return []
+
     stmt = (
         select(Team)
         .options(selectinload(Team.members).joinedload(TeamMember.player))
         .order_by(Team.name.asc())
     )
+    if allowed_team_ids is not None:
+        stmt = stmt.where(Team.id.in_(allowed_team_ids))
+
     return list(db.scalars(stmt).all())
 
 

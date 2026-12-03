@@ -11,9 +11,13 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import settings
 from app.database import get_db
-from app.dependencies import NotAuthenticatedException, get_current_user
+from app.dependencies import (
+    NotAuthenticatedException,
+    PermissionDeniedException,
+    get_current_user,
+)
 from app.models.user import User
-from app.routers import auth, finance, matches, players, teams
+from app.routers import auth, finance, matches, players, teams, users
 from app.services.finance_service import (
     get_cash_summary,
     get_teams_cash_summary,
@@ -54,6 +58,19 @@ async def not_authenticated_handler(request: Request, exc: NotAuthenticatedExcep
     return RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
 
 
+@app.exception_handler(PermissionDeniedException)
+async def permission_denied_handler(request: Request, exc: PermissionDeniedException):
+    return templates.TemplateResponse(
+        request=request,
+        name="errors/403.html",
+        status_code=status.HTTP_403_FORBIDDEN,
+        context={
+            "app_name": settings.APP_NAME,
+            "message": exc.message,
+        },
+    )
+
+
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     if exc.status_code == 404 and "text/html" in request.headers.get("accept", ""):
@@ -75,6 +92,7 @@ app.include_router(players.router)
 app.include_router(teams.router)
 app.include_router(matches.router)
 app.include_router(finance.router)
+app.include_router(users.router)
 
 
 @app.get("/health", tags=["Système"])
@@ -97,14 +115,19 @@ def home(
         else "PostgreSQL (Serveur)"
     )
 
-    player_counts = get_player_counts(db)
-    teams = list_teams(db)
-    match_summary = get_global_match_summary(db)
-    recent_matches = list_matches(db)[:5]
-    leaderboard = get_player_leaderboard(db, limit=5)
-    cash_summary = get_cash_summary(db)
-    teams_cash = get_teams_cash_summary(db)
-    recent_transactions = list_transactions(db)[:5]
+    allowed_ids = current_user.readable_team_ids
+    can_write_any = current_user.is_admin or (
+        current_user.is_captain and current_user.managed_team_id is not None
+    )
+
+    player_counts = get_player_counts(db, allowed_team_ids=allowed_ids)
+    teams = list_teams(db, allowed_team_ids=allowed_ids)
+    match_summary = get_global_match_summary(db, allowed_team_ids=allowed_ids)
+    recent_matches = list_matches(db, allowed_team_ids=allowed_ids)[:5]
+    leaderboard = get_player_leaderboard(db, limit=5, allowed_team_ids=allowed_ids)
+    cash_summary = get_cash_summary(db, allowed_team_ids=allowed_ids)
+    teams_cash = get_teams_cash_summary(db, allowed_team_ids=allowed_ids)
+    recent_transactions = list_transactions(db, allowed_team_ids=allowed_ids)[:5]
 
     return templates.TemplateResponse(
         request=request,
@@ -116,6 +139,7 @@ def home(
             "environment": settings.ENVIRONMENT,
             "db_label": db_label,
             "current_user": current_user,
+            "can_write_any": can_write_any,
             "player_counts": player_counts,
             "teams_count": len(teams),
             "match_summary": match_summary,

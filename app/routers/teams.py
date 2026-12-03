@@ -5,7 +5,13 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
-from app.dependencies import get_current_user, validate_csrf
+from app.dependencies import (
+    assert_can_manage_team,
+    assert_can_read_team,
+    get_current_user,
+    require_admin,
+    validate_csrf,
+)
 from app.models.team import TEAM_COLORS
 from app.models.user import User
 from app.services.finance_service import get_cash_summary
@@ -33,7 +39,7 @@ def teams_list(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    teams = list_teams(db)
+    teams = list_teams(db, allowed_team_ids=current_user.readable_team_ids)
     return templates.TemplateResponse(
         request=request,
         name="teams/list.html",
@@ -50,7 +56,7 @@ def teams_list(
 @router.get("/new", response_class=HTMLResponse)
 def new_team_form(
     request: Request,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
 ):
     return templates.TemplateResponse(
         request=request,
@@ -75,7 +81,7 @@ def create_team_submit(
     description: str = Form(""),
     color: str = Form("success"),
     _: None = Depends(validate_csrf),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     try:
@@ -106,15 +112,24 @@ def create_team_submit(
         )
 
 
-def _build_squad_context(request: Request, db: Session, team_id: int, squad_error: str | None = None) -> dict:
+def _build_squad_context(
+    request: Request,
+    db: Session,
+    team_id: int,
+    current_user: User,
+    squad_error: str | None = None,
+) -> dict:
     team = get_team_by_id(db, team_id)
     if not team:
         raise HTTPException(status_code=404, detail="Équipe introuvable.")
+    can_manage = current_user.can_manage_team(team.id)
     return {
         "team": team,
         "members": get_sorted_members(team),
-        "available_players": get_available_players_for_team(db, team),
+        "available_players": get_available_players_for_team(db, team) if can_manage else [],
         "squad_error": squad_error,
+        "current_user": current_user,
+        "can_manage": can_manage,
     }
 
 
@@ -126,8 +141,10 @@ def team_detail(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    squad_ctx = _build_squad_context(request, db, team_id)
+    squad_ctx = _build_squad_context(request, db, team_id, current_user)
     team = squad_ctx["team"]
+    assert_can_read_team(current_user, team.id)
+
     team_stats = get_team_stats(db, team.id)
     team_cash = get_cash_summary(db, team_id=team.id)
 
@@ -138,7 +155,6 @@ def team_detail(
             "page_title": team.name,
             "active_nav": "teams",
             "app_name": settings.APP_NAME,
-            "current_user": current_user,
             "team_stats": team_stats,
             "team_cash": team_cash,
             "error": error or None,
@@ -157,6 +173,7 @@ def edit_team_form(
     team = get_team_by_id(db, team_id)
     if not team:
         raise HTTPException(status_code=404, detail="Équipe introuvable.")
+    assert_can_manage_team(current_user, team.id)
 
     return templates.TemplateResponse(
         request=request,
@@ -188,6 +205,7 @@ def edit_team_submit(
     team = get_team_by_id(db, team_id)
     if not team:
         raise HTTPException(status_code=404, detail="Équipe introuvable.")
+    assert_can_manage_team(current_user, team.id)
 
     try:
         update_team(db, team, name=name, description=description, color=color)
@@ -230,6 +248,7 @@ def team_add_member(
     team = get_team_by_id(db, team_id)
     if not team:
         raise HTTPException(status_code=404, detail="Équipe introuvable.")
+    assert_can_manage_team(current_user, team.id)
 
     error_msg: str | None = None
     if not player_id.strip().isdigit():
@@ -247,7 +266,7 @@ def team_add_member(
 
     if request.headers.get("HX-Request"):
         db.expire_all()
-        squad_ctx = _build_squad_context(request, db, team_id, squad_error=error_msg)
+        squad_ctx = _build_squad_context(request, db, team_id, current_user, squad_error=error_msg)
         return templates.TemplateResponse(
             request=request,
             name="teams/_squad.html",
@@ -266,6 +285,8 @@ def team_toggle_captain(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    assert_can_manage_team(current_user, team_id)
+
     error_msg: str | None = None
     try:
         toggle_member_captain(db, team_id, player_id)
@@ -274,7 +295,7 @@ def team_toggle_captain(
 
     if request.headers.get("HX-Request"):
         db.expire_all()
-        squad_ctx = _build_squad_context(request, db, team_id, squad_error=error_msg)
+        squad_ctx = _build_squad_context(request, db, team_id, current_user, squad_error=error_msg)
         return templates.TemplateResponse(
             request=request,
             name="teams/_squad.html",
@@ -293,11 +314,12 @@ def team_remove_member(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    assert_can_manage_team(current_user, team_id)
     remove_player_from_team(db, team_id, player_id)
 
     if request.headers.get("HX-Request"):
         db.expire_all()
-        squad_ctx = _build_squad_context(request, db, team_id)
+        squad_ctx = _build_squad_context(request, db, team_id, current_user)
         return templates.TemplateResponse(
             request=request,
             name="teams/_squad.html",
@@ -311,7 +333,7 @@ def team_remove_member(
 def team_delete_submit(
     team_id: int,
     _: None = Depends(validate_csrf),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     team = get_team_by_id(db, team_id)

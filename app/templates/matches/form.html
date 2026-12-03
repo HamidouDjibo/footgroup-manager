@@ -10,13 +10,15 @@
 {% if not teams %}
 <div class="card-clean p-5 text-center">
     <div class="text-muted mb-2"><i class="bi bi-shield-exclamation fs-1"></i></div>
-    <h1 class="h5 fw-bold mb-1">Créez d'abord une équipe</h1>
+    <h1 class="h5 fw-bold mb-1">Aucune équipe disponible</h1>
     <p class="text-muted small mb-3">
         Vous devez disposer d'au moins une équipe au sein du groupe avant de pouvoir enregistrer un match.
     </p>
+    {% if current_user.is_admin %}
     <a href="/teams/new" class="btn btn-success btn-sm">
         <i class="bi bi-plus-circle-fill me-1"></i> Créer une équipe
     </a>
+    {% endif %}
 </div>
 {% else %}
 <form method="post" action="{{ '/matches/' ~ match.id ~ '/edit' if match else '/matches/new' }}">
@@ -228,8 +230,10 @@
                 </div>
                 {% else %}
                 <div class="alert alert-light border small text-muted mb-0">
-                    Aucun joueur actif enregistré dans le groupe.
+                    Aucun joueur actif enregistré dans ce périmètre.
+                    {% if current_user.is_admin or current_user.is_captain %}
                     <a href="/players/new" class="text-success fw-semibold text-decoration-none ms-1">Ajouter des joueurs</a>
+                    {% endif %}
                 </div>
                 {% endif %}
             </div>

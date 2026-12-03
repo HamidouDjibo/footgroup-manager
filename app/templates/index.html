@@ -10,6 +10,7 @@
         </p>
     </div>
 
+    {% if can_write_any %}
     <div class="d-flex flex-wrap gap-2">
         <a href="/matches/new" class="btn btn-success btn-sm fw-semibold">
             <i class="bi bi-calendar-plus-fill me-1"></i> Nouveau match
@@ -24,6 +25,7 @@
             <i class="bi bi-person-plus-fill me-1"></i> Joueur
         </a>
     </div>
+    {% endif %}
 </div>
 
 <!-- 4 Cartes KPI principales -->
@@ -103,7 +105,7 @@
             <i class="bi bi-shield-shaded text-success me-2"></i>Situation par équipe
         </h2>
         <a href="/teams" class="small text-decoration-none text-success fw-medium">
-            Gérer les équipes <i class="bi bi-chevron-right"></i>
+            {{ 'Gérer les équipes' if current_user.is_admin else 'Voir les équipes' }} <i class="bi bi-chevron-right"></i>
         </a>
     </div>
 
@@ -168,7 +170,9 @@
             {% else %}
             <div class="text-center py-4">
                 <p class="text-muted small mb-2">Aucun match enregistré pour le moment.</p>
+                {% if can_write_any %}
                 <a href="/matches/new" class="btn btn-outline-success btn-sm">Enregistrer un match</a>
+                {% endif %}
             </div>
             {% endif %}
         </div>
@@ -282,7 +286,9 @@
             {% else %}
             <div class="text-center py-3">
                 <p class="text-muted small mb-2">Aucun mouvement financier enregistré pour le moment.</p>
+                {% if can_write_any %}
                 <a href="/finance/new?type=INCOME" class="btn btn-outline-success btn-sm">Enregistrer une cotisation</a>
+                {% endif %}
             </div>
             {% endif %}
         </div>

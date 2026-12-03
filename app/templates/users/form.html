@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="/users" class="text-decoration-none text-muted small">
+        <i class="bi bi-arrow-left me-1"></i> Retour à la liste des utilisateurs
+    </a>
+    <h1 class="h4 fw-bold mt-2 mb-0">
+        {{ "Modifier le compte @" ~ target_user.username if target_user else "Créer un compte utilisateur" }}
+    </h1>
+</div>
+
+<div class="card-clean p-3 p-sm-4" style="max-width: 680px;">
+    {% if error %}
+    <div class="alert alert-danger small py-2">{{ error }}</div>
+    {% endif %}
+
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+        <div class="row g-3">
+            <div class="col-12 col-sm-6">
+                <label class="form-label small fw-semibold">Identifiant de connexion *</label>
+                <input type="text" name="username" class="form-control" required minlength="3"
+                       value="{{ form_data.username | default('') }}" placeholder="ex: emmanuel">
+            </div>
+
+            <div class="col-12 col-sm-6">
+                <label class="form-label small fw-semibold">Nom affiché (optionnel)</label>
+                <input type="text" name="full_name" class="form-control"
+                       value="{{ form_data.full_name | default('') }}" placeholder="Automatique si fiche joueur liée">
+            </div>
+
+            <div class="col-12">
+                <label class="form-label small fw-semibold">Rôle d'accès *</label>
+                <select name="role" id="roleSelect" class="form-select" required>
+                    <option value="player" {{ 'selected' if form_data.role == 'player' else '' }}>
+                        Joueur — Consultation uniquement de son/ses équipe(s)
+                    </option>
+                    <option value="captain" {{ 'selected' if form_data.role == 'captain' else '' }}>
+                        Capitaine — Gestion complète (matchs, effectif, caisse) sur UNE équipe
+                    </option>
+                    <option value="admin" {{ 'selected' if form_data.role == 'admin' else '' }}>
+                        Administrateur — Accès et gestion complets sur toutes les équipes
+                    </option>
+                </select>
+            </div>
+
+            <!-- Champ spécifique Capitaine -->
+            <div class="col-12" id="managedTeamWrapper">
+                <div class="border rounded-3 p-3 bg-warning-subtle bg-opacity-25">
+                    <label class="form-label small fw-semibold mb-1">
+                        <i class="bi bi-shield-fill text-warning-emphasis me-1"></i> Équipe dirigée par ce capitaine *
+                    </label>
+                    <select name="managed_team_id" id="managedTeamSelect" class="form-select">
+                        <option value="">— Choisir une équipe —</option>
+                        {% for team in teams %}
+                        <option value="{{ team.id }}" {{ 'selected' if form_data.managed_team_id == team.id else '' }}>
+                            {{ team.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text">
+                        Ce capitaine aura champ libre sur les matchs, membres et la caisse FCFA de cette équipe uniquement.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rattachement fiche sportive Player -->
+            <div class="col-12">
+                <label class="form-label small fw-semibold">Fiche sportive Player associée</label>
+                <select name="player_id" class="form-select">
+                    <option value="">— Aucune fiche sportive liée —</option>
+                    {% for p in players %}
+                    <option value="{{ p.id }}" {{ 'selected' if form_data.player_id == p.id else '' }}>
+                        {{ p.display_name }} {% if p.teams %}({{ p.teams | map(attribute='name') | join(', ') }}){% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+                <div class="form-text">
+                    Indispensable pour un compte <strong>Joueur</strong> afin de déterminer automatiquement la ou les équipes qu'il peut consulter.
+                </div>
+            </div>
+
+            <div class="col-12">
+                <label class="form-label small fw-semibold">
+                    {{ "Nouveau mot de passe (laisser vide pour conserver l'actuel)" if target_user else "Mot de passe initial *" }}
+                </label>
+                <input type="password" name="password" class="form-control"
+                       {{ 'required' if not target_user else '' }} minlength="6"
+                       placeholder="Minimum 6 caractères">
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-success fw-semibold px-4">
+                <i class="bi bi-check-lg me-1"></i> {{ "Enregistrer les modifications" if target_user else "Créer le compte" }}
+            </button>
+            <a href="/users" class="btn btn-outline-secondary">Annuler</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        const roleSelect = document.getElementById("roleSelect");
+        const wrapper = document.getElementById("managedTeamWrapper");
+        const teamSelect = document.getElementById("managedTeamSelect");
+
+        function syncCaptainField() {
+            const isCaptain = roleSelect.value === "captain";
+            wrapper.style.display = isCaptain ? "block" : "none";
+            teamSelect.required = isCaptain;
+        }
+
+        roleSelect.addEventListener("change", syncCaptainField);
+        syncCaptainField();
+    })();
+</script>
+{% endblock %}

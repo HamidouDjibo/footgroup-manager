@@ -14,8 +14,20 @@ def list_players(
     search: str = "",
     position: str = "",
     status_filter: str = "active",
+    allowed_team_ids: set[int] | None = None,
 ) -> list[Player]:
-    stmt = select(Player)
+    if allowed_team_ids is not None and len(allowed_team_ids) == 0:
+        return []
+
+    stmt = select(Player).options(
+        selectinload(Player.team_memberships).joinedload(TeamMember.team)
+    )
+
+    if allowed_team_ids is not None:
+        member_subq = select(TeamMember.player_id).where(
+            TeamMember.team_id.in_(allowed_team_ids)
+        )
+        stmt = stmt.where(Player.id.in_(member_subq))
 
     if status_filter == "active":
         stmt = stmt.where(Player.is_active.is_(True))
@@ -41,9 +53,32 @@ def list_players(
     return list(db.scalars(stmt).all())
 
 
-def get_player_counts(db: Session) -> dict[str, int]:
-    active_count = db.scalar(select(func.count(Player.id)).where(Player.is_active.is_(True))) or 0
-    inactive_count = db.scalar(select(func.count(Player.id)).where(Player.is_active.is_(False))) or 0
+def get_player_counts(
+    db: Session,
+    allowed_team_ids: set[int] | None = None,
+) -> dict[str, int]:
+    if allowed_team_ids is not None and len(allowed_team_ids) == 0:
+        return {"active": 0, "inactive": 0, "total": 0}
+
+    team_filter = []
+    if allowed_team_ids is not None:
+        member_subq = select(TeamMember.player_id).where(
+            TeamMember.team_id.in_(allowed_team_ids)
+        )
+        team_filter.append(Player.id.in_(member_subq))
+
+    active_count = (
+        db.scalar(
+            select(func.count(Player.id)).where(Player.is_active.is_(True), *team_filter)
+        )
+        or 0
+    )
+    inactive_count = (
+        db.scalar(
+            select(func.count(Player.id)).where(Player.is_active.is_(False), *team_filter)
+        )
+        or 0
+    )
     return {
         "active": active_count,
         "inactive": inactive_count,

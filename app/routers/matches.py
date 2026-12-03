@@ -1,5 +1,4 @@
 from datetime import date
-from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -7,7 +6,13 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
-from app.dependencies import get_current_user, validate_csrf
+from app.dependencies import (
+    PermissionDeniedException,
+    assert_can_manage_team,
+    assert_can_read_team,
+    get_current_user,
+    validate_csrf,
+)
 from app.models.user import User
 from app.services.match_service import (
     create_match,
@@ -24,6 +29,10 @@ from app.services.team_service import list_teams
 from app.templating import templates
 
 router = APIRouter(prefix="/matches", tags=["Matchs"])
+
+
+def _can_create_match(user: User) -> bool:
+    return user.is_admin or (user.is_captain and user.managed_team_id is not None)
 
 
 def _extract_match_form_payload(form) -> tuple[dict, list[dict]]:
@@ -72,11 +81,20 @@ def matches_list(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    allowed_ids = current_user.readable_team_ids
     parsed_team_id = int(team_id) if team_id.strip().isdigit() else None
-    matches = list_matches(db, team_id=parsed_team_id, result_filter=result)
-    teams = list_teams(db)
-    summary = get_global_match_summary(db)
-    leaderboard = get_player_leaderboard(db, limit=10)
+    if parsed_team_id is not None:
+        assert_can_read_team(current_user, parsed_team_id)
+
+    matches = list_matches(
+        db,
+        team_id=parsed_team_id,
+        result_filter=result,
+        allowed_team_ids=allowed_ids,
+    )
+    teams = list_teams(db, allowed_team_ids=allowed_ids)
+    summary = get_global_match_summary(db, allowed_team_ids=allowed_ids)
+    leaderboard = get_player_leaderboard(db, limit=10, allowed_team_ids=allowed_ids)
 
     return templates.TemplateResponse(
         request=request,
@@ -86,6 +104,7 @@ def matches_list(
             "active_nav": "matches",
             "app_name": settings.APP_NAME,
             "current_user": current_user,
+            "can_create_match": _can_create_match(current_user),
             "matches": matches,
             "teams": teams,
             "summary": summary,
@@ -104,14 +123,25 @@ def new_match_form(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    teams = list_teams(db)
+    if not _can_create_match(current_user):
+        raise PermissionDeniedException(
+            "Seul l'administrateur ou un capitaine peut enregistrer un match."
+        )
+
+    teams = list_teams(db, allowed_team_ids=current_user.writable_team_ids)
     default_team_id: int | None = None
     if team_id.strip().isdigit():
-        default_team_id = int(team_id)
+        requested_id = int(team_id)
+        assert_can_manage_team(current_user, requested_id)
+        default_team_id = requested_id
     elif len(teams) == 1:
         default_team_id = teams[0].id
 
-    player_entries = get_players_for_match_form(db, preferred_team_id=default_team_id)
+    player_entries = get_players_for_match_form(
+        db,
+        preferred_team_id=default_team_id,
+        allowed_team_ids=current_user.readable_team_ids,
+    )
 
     return templates.TemplateResponse(
         request=request,
@@ -143,8 +173,13 @@ async def create_match_submit(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    if not _can_create_match(current_user):
+        raise PermissionDeniedException(
+            "Seul l'administrateur ou un capitaine peut enregistrer un match."
+        )
+
     form = await request.form()
-    teams = list_teams(db)
+    teams = list_teams(db, allowed_team_ids=current_user.writable_team_ids)
     form_data: dict = {
         "team_id": str(form.get("team_id", "")),
         "opponent_name": str(form.get("opponent_name", "")),
@@ -162,6 +197,7 @@ async def create_match_submit(
         if not form_data["team_id"].isdigit():
             raise ValueError("Veuillez sélectionner l'équipe du groupe ayant disputé le match.")
         team_id = int(form_data["team_id"])
+        assert_can_manage_team(current_user, team_id)
 
         if not form_data["match_date"]:
             raise ValueError("La date du match est obligatoire.")
@@ -190,7 +226,11 @@ async def create_match_submit(
         )
     except ValueError as exc:
         pref_team = int(form_data["team_id"]) if form_data["team_id"].isdigit() else None
-        player_entries = get_players_for_match_form(db, preferred_team_id=pref_team)
+        player_entries = get_players_for_match_form(
+            db,
+            preferred_team_id=pref_team,
+            allowed_team_ids=current_user.readable_team_ids,
+        )
         return templates.TemplateResponse(
             request=request,
             name="matches/form.html",
@@ -219,6 +259,7 @@ def match_detail(
     match = get_match_by_id(db, match_id)
     if not match:
         raise HTTPException(status_code=404, detail="Match introuvable.")
+    assert_can_read_team(current_user, match.team_id)
 
     participations = get_sorted_participations(match)
     return templates.TemplateResponse(
@@ -229,6 +270,7 @@ def match_detail(
             "active_nav": "matches",
             "app_name": settings.APP_NAME,
             "current_user": current_user,
+            "can_manage_match": current_user.can_manage_team(match.team_id),
             "match": match,
             "participations": participations,
         },
@@ -245,12 +287,14 @@ def edit_match_form(
     match = get_match_by_id(db, match_id)
     if not match:
         raise HTTPException(status_code=404, detail="Match introuvable.")
+    assert_can_manage_team(current_user, match.team_id)
 
-    teams = list_teams(db)
+    teams = list_teams(db, allowed_team_ids=current_user.writable_team_ids)
     player_entries = get_players_for_match_form(
         db,
         preferred_team_id=match.team_id,
         existing_match=match,
+        allowed_team_ids=current_user.readable_team_ids,
     )
 
     participations_map = {
@@ -299,9 +343,10 @@ async def edit_match_submit(
     match = get_match_by_id(db, match_id)
     if not match:
         raise HTTPException(status_code=404, detail="Match introuvable.")
+    assert_can_manage_team(current_user, match.team_id)
 
     form = await request.form()
-    teams = list_teams(db)
+    teams = list_teams(db, allowed_team_ids=current_user.writable_team_ids)
     form_data: dict = {
         "team_id": str(form.get("team_id", "")),
         "opponent_name": str(form.get("opponent_name", "")),
@@ -319,6 +364,7 @@ async def edit_match_submit(
         if not form_data["team_id"].isdigit():
             raise ValueError("Veuillez sélectionner l'équipe du groupe ayant disputé le match.")
         team_id = int(form_data["team_id"])
+        assert_can_manage_team(current_user, team_id)
 
         if not form_data["match_date"]:
             raise ValueError("La date du match est obligatoire.")
@@ -352,6 +398,7 @@ async def edit_match_submit(
             db,
             preferred_team_id=pref_team,
             existing_match=match,
+            allowed_team_ids=current_user.readable_team_ids,
         )
         return templates.TemplateResponse(
             request=request,
@@ -381,9 +428,10 @@ def delete_match_submit(
     match = get_match_by_id(db, match_id)
     if not match:
         raise HTTPException(status_code=404, detail="Match introuvable.")
+    assert_can_manage_team(current_user, match.team_id)
 
     delete_match(db, match)
     return RedirectResponse(
-        url=f"/matches?error={quote('')}" if False else "/matches",
+        url="/matches",
         status_code=status.HTTP_303_SEE_OTHER,
     )

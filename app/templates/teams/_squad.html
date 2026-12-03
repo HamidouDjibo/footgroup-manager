@@ -4,7 +4,13 @@
             <h2 class="h6 fw-bold mb-0">
                 <i class="bi bi-people-fill text-success me-2"></i>Effectif de l'équipe ({{ members | length }})
             </h2>
-            <p class="text-muted small mb-0">Ajoutez ou retirez des membres du groupe dans cette équipe.</p>
+            <p class="text-muted small mb-0">
+                {% if can_manage %}
+                Ajoutez ou retirez des membres du groupe dans cette équipe.
+                {% else %}
+                Liste des joueurs enregistrés dans cette équipe.
+                {% endif %}
+            </p>
         </div>
     </div>
 
@@ -15,49 +21,51 @@
     </div>
     {% endif %}
 
-    <!-- Formulaire d'ajout dynamique d'un joueur à l'équipe -->
-    {% if available_players %}
-    <form
-        method="post"
-        action="/teams/{{ team.id }}/members/add"
-        hx-post="/teams/{{ team.id }}/members/add"
-        hx-target="#team-squad-container"
-        hx-swap="innerHTML"
-        class="row g-2 align-items-center bg-light p-3 rounded border mb-4"
-    >
-        <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+    <!-- Formulaire d'ajout dynamique d'un joueur à l'équipe (Admin ou Capitaine de cette équipe) -->
+    {% if can_manage %}
+        {% if available_players %}
+        <form
+            method="post"
+            action="/teams/{{ team.id }}/members/add"
+            hx-post="/teams/{{ team.id }}/members/add"
+            hx-target="#team-squad-container"
+            hx-swap="innerHTML"
+            class="row g-2 align-items-center bg-light p-3 rounded border mb-4"
+        >
+            <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
 
-        <div class="col-12 col-md-6">
-            <select name="player_id" class="form-select form-select-sm" required aria-label="Sélectionner un joueur">
-                <option value="">-- Choisir un joueur actif à ajouter --</option>
-                {% for p in available_players %}
-                <option value="{{ p.id }}">
-                    {{ p.display_name }}{% if p.position %} ({{ p.position_label }}){% endif %}
-                </option>
-                {% endfor %}
-            </select>
-        </div>
-
-        <div class="col-6 col-md-3">
-            <div class="form-check m-0">
-                <input class="form-check-input" type="checkbox" value="1" id="is_captain_new" name="is_captain">
-                <label class="form-check-label small" for="is_captain_new">
-                    Capitaine
-                </label>
+            <div class="col-12 col-md-6">
+                <select name="player_id" class="form-select form-select-sm" required aria-label="Sélectionner un joueur">
+                    <option value="">-- Choisir un joueur actif à ajouter --</option>
+                    {% for p in available_players %}
+                    <option value="{{ p.id }}">
+                        {{ p.display_name }}{% if p.position %} ({{ p.position_label }}){% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
             </div>
-        </div>
 
-        <div class="col-6 col-md-3 text-end">
-            <button type="submit" class="btn btn-success btn-sm w-100 fw-semibold">
-                <i class="bi bi-person-plus-fill me-1"></i> Ajouter
-            </button>
+            <div class="col-6 col-md-3">
+                <div class="form-check m-0">
+                    <input class="form-check-input" type="checkbox" value="1" id="is_captain_new" name="is_captain">
+                    <label class="form-check-label small" for="is_captain_new">
+                        Capitaine
+                    </label>
+                </div>
+            </div>
+
+            <div class="col-6 col-md-3 text-end">
+                <button type="submit" class="btn btn-success btn-sm w-100 fw-semibold">
+                    <i class="bi bi-person-plus-fill me-1"></i> Ajouter
+                </button>
+            </div>
+        </form>
+        {% else %}
+        <div class="alert alert-light border small text-muted mb-4">
+            Tous les joueurs actifs du groupe sont déjà présents dans cet effectif.
+            <a href="/players/new" class="text-success fw-semibold text-decoration-none ms-1">Créer un nouveau joueur</a>
         </div>
-    </form>
-    {% else %}
-    <div class="alert alert-light border small text-muted mb-4">
-        Tous les joueurs actifs du groupe sont déjà présents dans cet effectif.
-        <a href="/players/new" class="text-success fw-semibold text-decoration-none ms-1">Créer un nouveau joueur</a>
-    </div>
+        {% endif %}
     {% endif %}
 
     <!-- Liste des membres actuels -->
@@ -103,6 +111,7 @@
                 </div>
             </a>
 
+            {% if can_manage %}
             <div class="d-flex align-items-center gap-1 flex-shrink-0">
                 <form
                     method="post"
@@ -140,6 +149,7 @@
                     </button>
                 </form>
             </div>
+            {% endif %}
         </div>
         {% endfor %}
     </div>

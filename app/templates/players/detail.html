@@ -5,6 +5,7 @@
     <a href="/players" class="text-decoration-none text-muted small">
         <i class="bi bi-arrow-left me-1"></i> Tous les joueurs
     </a>
+    {% if can_edit_player %}
     <div class="d-flex gap-2">
         <a href="/players/{{ player.id }}/edit" class="btn btn-outline-primary btn-sm">
             <i class="bi bi-pencil-square me-1"></i> Modifier
@@ -22,6 +23,7 @@
             {% endif %}
         </form>
     </div>
+    {% endif %}
 </div>
 
 {% if error %}
@@ -104,6 +106,7 @@
                 {% endif %}
             </ul>
 
+            {% if current_user.is_admin %}
             <div class="mt-4 pt-3 border-top">
                 <form
                     method="post"
@@ -116,6 +119,7 @@
                     </button>
                 </form>
             </div>
+            {% endif %}
         </div>
     </div>
 
@@ -220,9 +224,14 @@
                         {% endif %}
                     </div>
                 </div>
-                <a href="/finance/new?type=INCOME&player_id={{ player.id }}" class="btn btn-outline-success btn-sm text-nowrap">
+                {% if can_edit_player %}
+                <a
+                    href="/finance/new?type=INCOME&player_id={{ player.id }}{% if current_user.is_captain and current_user.managed_team_id %}&team_id={{ current_user.managed_team_id }}{% endif %}"
+                    class="btn btn-outline-success btn-sm text-nowrap"
+                >
                     <i class="bi bi-plus-lg me-1"></i> Cotisation
                 </a>
+                {% endif %}
             </div>
 
             {% if finance_summary.recent_transactions %}
