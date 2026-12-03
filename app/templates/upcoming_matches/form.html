@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="{{ '/upcoming/' ~ upcoming.id if upcoming else '/upcoming' }}" class="text-decoration-none text-muted small">
+        <i class="bi bi-arrow-left me-1"></i> Retour
+    </a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-7">
+        <div class="card-clean p-4">
+            <h1 class="h4 fw-bold mb-1">
+                {{ "Modifier le match programmé" if upcoming else "Programmer un match à venir" }}
+            </h1>
+            <p class="text-muted small mb-4">
+                Renseignez la date et les informations pratiques. Les membres de l'équipe pourront ensuite confirmer leur présence.
+            </p>
+
+            {% if error %}
+            <div class="alert alert-danger d-flex align-items-center gap-2 py-2 small" role="alert">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <div>{{ error }}</div>
+            </div>
+            {% endif %}
+
+            <form method="post" action="{{ '/upcoming/' ~ upcoming.id ~ '/edit' if upcoming else '/upcoming/new' }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label for="team_id" class="form-label fw-semibold small">
+                            Équipe concernée <span class="text-danger">*</span>
+                        </label>
+                        {% set cur_team = form_data.get('team_id', '') | string %}
+                        <select class="form-select" id="team_id" name="team_id" required>
+                            <option value="">-- Sélectionner notre équipe --</option>
+                            {% for t in teams %}
+                            <option value="{{ t.id }}" {% if cur_team == (t.id | string) %}selected{% endif %}>
+                                {{ t.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-7">
+                        <label for="match_date" class="form-label fw-semibold small">
+                            Date du match <span class="text-danger">*</span>
+                        </label>
+                        <input
+                            type="date"
+                            class="form-control"
+                            id="match_date"
+                            name="match_date"
+                            value="{{ form_data.get('match_date', '') }}"
+                            required
+                        >
+                        <div class="form-text small" id="day-preview"></div>
+                    </div>
+
+                    <div class="col-12 col-md-5">
+                        <label for="match_time" class="form-label fw-medium small">Heure (optionnel)</label>
+                        <input
+                            type="time"
+                            class="form-control"
+                            id="match_time"
+                            name="match_time"
+                            value="{{ form_data.get('match_time', '') }}"
+                        >
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label for="opponent_name" class="form-label fw-medium small">Adversaire (optionnel)</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="opponent_name"
+                            name="opponent_name"
+                            value="{{ form_data.get('opponent_name', '') }}"
+                            placeholder="Ex. FC Cocody ou opposition interne"
+                        >
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <label for="location" class="form-label fw-medium small">Terrain / Lieu (optionnel)</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="location"
+                            name="location"
+                            value="{{ form_data.get('location', '') }}"
+                            placeholder="Ex. Terrain 2 Plateaux, 7h30..."
+                        >
+                    </div>
+
+                    <div class="col-12">
+                        <label for="description" class="form-label fw-medium small">Description / Consignes (optionnel)</label>
+                        <textarea
+                            class="form-control"
+                            id="description"
+                            name="description"
+                            rows="3"
+                            placeholder="Couleur de maillot, cotisation terrain prévue, heure de rassemblement..."
+                        >{{ form_data.get('description', '') }}</textarea>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                    <a href="{{ '/upcoming/' ~ upcoming.id if upcoming else '/upcoming' }}" class="btn btn-light border">Annuler</a>
+                    <button type="submit" class="btn btn-success fw-semibold px-4">
+                        <i class="bi bi-check-lg me-1"></i> {{ "Enregistrer" if upcoming else "Publier le match" }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const dateInput = document.getElementById("match_date");
+    const preview = document.getElementById("day-preview");
+    const days = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+
+    function updateDayLabel() {
+        if (!dateInput || !dateInput.value) {
+            preview.textContent = "";
+            return;
+        }
+        const parts = dateInput.value.split("-");
+        if (parts.length !== 3) return;
+        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        if (!isNaN(d.getTime())) {
+            preview.textContent = "Jour : " + days[d.getDay()];
+        }
+    }
+    if (dateInput) {
+        dateInput.addEventListener("change", updateDayLabel);
+        updateDayLabel();
+    }
+});
+</script>
+{% endblock %}

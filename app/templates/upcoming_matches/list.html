@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+    <div>
+        <h1 class="h4 fw-bold mb-1">Matchs à venir</h1>
+        <p class="text-muted small mb-0">
+            Calendrier des prochaines rencontres et confirmation de présence
+        </p>
+    </div>
+    {% if can_schedule %}
+    <a href="/upcoming/new" class="btn btn-success fw-semibold align-self-start align-self-sm-auto">
+        <i class="bi bi-calendar2-plus-fill me-1"></i> Programmer un match
+    </a>
+    {% endif %}
+</div>
+
+<!-- Filtres -->
+<div class="card-clean p-3 mb-4">
+    <form method="get" action="/upcoming" class="row g-2 align-items-center">
+        <div class="col-12 col-md-5">
+            <select name="team_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">Toutes mes équipes</option>
+                {% for t in teams %}
+                <option value="{{ t.id }}" {% if selected_team_id == t.id %}selected{% endif %}>{{ t.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="form-check m-0">
+                <input
+                    class="form-check-input"
+                    type="checkbox"
+                    id="show_history"
+                    name="show_history"
+                    value="1"
+                    {% if include_history %}checked{% endif %}
+                    onchange="this.form.submit()"
+                >
+                <label class="form-check-label small" for="show_history">
+                    Afficher aussi les matchs déjà clôturés
+                </label>
+            </div>
+        </div>
+    </form>
+</div>
+
+{% if items %}
+<div class="row g-3">
+    {% for item in items %}
+    {% set um = item.match %}
+    <div class="col-12 col-lg-6">
+        <div class="card-clean p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                    <span class="badge {{ um.team.badge_classes }}">{{ um.team.name }}</span>
+                    {% if um.is_scheduled %}
+                    <span class="badge bg-primary-subtle text-primary">Programmé</span>
+                    {% else %}
+                    <span class="badge text-bg-secondary">Clôturé</span>
+                    {% endif %}
+                </div>
+
+                <h2 class="h5 fw-bold text-dark mb-1">
+                    <a href="/upcoming/{{ um.id }}" class="text-decoration-none text-dark">
+                        {{ um.display_title }}
+                    </a>
+                </h2>
+
+                <div class="small text-muted mb-2">
+                    <i class="bi bi-calendar3 me-1"></i><strong>{{ um.formatted_date_fr }}</strong>
+                    {% if um.match_time %} · <i class="bi bi-clock me-1"></i>{{ um.match_time }}{% endif %}
+                    {% if um.location %} · <i class="bi bi-geo-alt me-1"></i>{{ um.location }}{% endif %}
+                </div>
+
+                {% if um.description %}
+                <p class="text-muted small mb-3">{{ um.description }}</p>
+                {% endif %}
+            </div>
+
+            <div class="pt-3 border-top">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 small">
+                    <div class="d-flex flex-wrap gap-2">
+                        <span class="badge bg-success-subtle text-success border border-success-subtle">
+                            {{ item.counts.PLAYING }} joueur{{ 's' if item.counts.PLAYING > 1 else '' }}
+                        </span>
+                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">
+                            {{ item.counts.SPECTATOR }} supporter{{ 's' if item.counts.SPECTATOR > 1 else '' }}
+                        </span>
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                            {{ item.counts.ABSENT }} absent{{ 's' if item.counts.ABSENT > 1 else '' }}
+                        </span>
+                    </div>
+
+                    {% if item.my_status == 'PLAYING' %}
+                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Tu joues</span>
+                    {% elif item.my_status == 'SPECTATOR' %}
+                    <span class="badge bg-info text-dark"><i class="bi bi-eye me-1"></i>Tu supportes</span>
+                    {% elif item.my_status == 'ABSENT' %}
+                    <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i>Absent</span>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex gap-2">
+                    <a href="/upcoming/{{ um.id }}" class="btn btn-outline-success btn-sm flex-fill fw-semibold">
+                        {{ 'Répondre / Effectif' if um.is_scheduled else 'Voir le détail' }}
+                    </a>
+                    {% if item.can_manage and um.is_scheduled %}
+                    <a href="/matches/new?upcoming_id={{ um.id }}" class="btn btn-success btn-sm fw-semibold">
+                        <i class="bi bi-trophy me-1"></i> Saisir le score
+                    </a>
+                    {% elif um.converted_match_id %}
+                    <a href="/matches/{{ um.converted_match_id }}" class="btn btn-outline-secondary btn-sm">
+                        Feuille de match
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card-clean p-5 text-center">
+    <div class="text-muted mb-2"><i class="bi bi-calendar2-week fs-1"></i></div>
+    <h2 class="h6 fw-bold mb-1">Aucun match à venir</h2>
+    <p class="text-muted small mb-3">
+        {% if can_schedule %}
+        Programmez la prochaine rencontre afin que les joueurs puissent confirmer leur présence.
+        {% else %}
+        Aucune rencontre n'est programmée pour le moment dans votre équipe.
+        {% endif %}
+    </p>
+    {% if can_schedule %}
+    <a href="/upcoming/new" class="btn btn-success btn-sm">
+        <i class="bi bi-calendar2-plus-fill me-1"></i> Programmer un match
+    </a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -17,7 +17,6 @@ from app.dependencies import (
     get_current_user,
 )
 from app.models.user import User
-from app.routers import auth, finance, matches, players, teams, users
 from app.services.finance_service import (
     get_cash_summary,
     get_teams_cash_summary,
@@ -28,6 +27,11 @@ from app.services.player_service import get_player_counts
 from app.services.stats_service import get_global_match_summary, get_player_leaderboard
 from app.services.team_service import list_teams
 from app.templating import templates
+from app.routers import auth, finance, matches, players, teams, upcoming_matches, users
+from app.services.upcoming_match_service import (
+    get_upcoming_counts_summary,
+    list_upcoming_matches,
+)
 
 APP_DIR = Path(__file__).resolve().parent
 
@@ -91,6 +95,7 @@ app.include_router(auth.router)
 app.include_router(players.router)
 app.include_router(teams.router)
 app.include_router(matches.router)
+app.include_router(upcoming_matches.router)
 app.include_router(finance.router)
 app.include_router(users.router)
 
@@ -129,6 +134,25 @@ def home(
     teams_cash = get_teams_cash_summary(db, allowed_team_ids=allowed_ids)
     recent_transactions = list_transactions(db, allowed_team_ids=allowed_ids)[:5]
 
+    # --- new : Chargement des 4 prochains matchs pour le tableau de bord ---
+    raw_upcoming = list_upcoming_matches(db, allowed_team_ids=allowed_ids)[:2]
+    upcoming_matches_cards = []
+    for um in raw_upcoming:
+        my_status = None
+        if current_user.player_id:
+            for av in um.availabilities:
+                if av.player_id == current_user.player_id:
+                    my_status = av.status
+                    break
+        upcoming_matches_cards.append(
+            {
+                "match": um,
+                "counts": get_upcoming_counts_summary(um),
+                "my_status": my_status,
+            }
+        )
+    # -------------------------------------------------------------------------
+
     return templates.TemplateResponse(
         request=request,
         name="index.html",
@@ -144,6 +168,7 @@ def home(
             "teams_count": len(teams),
             "match_summary": match_summary,
             "recent_matches": recent_matches,
+            "upcoming_matches": upcoming_matches_cards,  # <-- new
             "leaderboard": leaderboard,
             "cash_summary": cash_summary,
             "teams_cash": teams_cash,

@@ -26,6 +26,10 @@ from app.services.match_service import (
 )
 from app.services.stats_service import get_global_match_summary, get_player_leaderboard
 from app.services.team_service import list_teams
+from app.services.upcoming_match_service import (
+    get_upcoming_match_by_id,
+    mark_upcoming_match_completed,
+)
 from app.templating import templates
 
 router = APIRouter(prefix="/matches", tags=["Matchs"])
@@ -60,6 +64,7 @@ def _extract_match_form_payload(form) -> tuple[dict, list[dict]]:
         }
 
     form_data = {
+        "upcoming_id": str(form.get("upcoming_id", "")),
         "team_id": str(form.get("team_id", "")),
         "opponent_name": str(form.get("opponent_name", "")),
         "match_date": str(form.get("match_date", "")),
@@ -70,7 +75,6 @@ def _extract_match_form_payload(form) -> tuple[dict, list[dict]]:
         "participations": participations_map,
     }
     return form_data, participations_input
-
 
 @router.get("", response_class=HTMLResponse)
 def matches_list(
@@ -120,6 +124,7 @@ def matches_list(
 def new_match_form(
     request: Request,
     team_id: str = "",
+    upcoming_id: str = "",
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -130,7 +135,30 @@ def new_match_form(
 
     teams = list_teams(db, allowed_team_ids=current_user.writable_team_ids)
     default_team_id: int | None = None
-    if team_id.strip().isdigit():
+    prefill_opponent = ""
+    prefill_date = date.today().isoformat()
+    prefill_location = ""
+    prefill_notes = ""
+    prefill_participations: dict[int, dict] = {}
+    source_upcoming = None
+
+    if upcoming_id.strip().isdigit():
+        source_upcoming = get_upcoming_match_by_id(db, int(upcoming_id))
+        if source_upcoming:
+            assert_can_manage_team(current_user, source_upcoming.team_id)
+            default_team_id = source_upcoming.team_id
+            prefill_opponent = source_upcoming.opponent_name or ""
+            prefill_date = source_upcoming.match_date.isoformat()
+            prefill_location = source_upcoming.location or ""
+            prefill_notes = source_upcoming.description or ""
+            for av in source_upcoming.availabilities:
+                if av.status == "PLAYING":
+                    prefill_participations[av.player_id] = {
+                        "selected": True,
+                        "goals": 0,
+                        "assists": "",
+                    }
+    elif team_id.strip().isdigit():
         requested_id = int(team_id)
         assert_can_manage_team(current_user, requested_id)
         default_team_id = requested_id
@@ -152,15 +180,20 @@ def new_match_form(
             "app_name": settings.APP_NAME,
             "current_user": current_user,
             "match": None,
+            "source_upcoming": source_upcoming,
             "teams": teams,
             "player_entries": player_entries,
             "error": None,
             "form_data": {
+                "upcoming_id": str(source_upcoming.id) if source_upcoming else "",
                 "team_id": str(default_team_id) if default_team_id else "",
-                "match_date": date.today().isoformat(),
+                "opponent_name": prefill_opponent,
+                "match_date": prefill_date,
                 "team_score": "0",
                 "opponent_score": "0",
-                "participations": {},
+                "location": prefill_location,
+                "notes": prefill_notes,
+                "participations": prefill_participations,
             },
         },
     )
@@ -181,6 +214,7 @@ async def create_match_submit(
     form = await request.form()
     teams = list_teams(db, allowed_team_ids=current_user.writable_team_ids)
     form_data: dict = {
+        "upcoming_id": str(form.get("upcoming_id", "")),
         "team_id": str(form.get("team_id", "")),
         "opponent_name": str(form.get("opponent_name", "")),
         "match_date": str(form.get("match_date", "")),
@@ -220,12 +254,24 @@ async def create_match_submit(
             notes=form_data["notes"],
             participations_input=participations_input,
         )
+
+        # Clôture automatiquement le match programmé s'il est lié
+        raw_upcoming_id = form_data.get("upcoming_id", "").strip()
+        if raw_upcoming_id.isdigit():
+            u_id = int(raw_upcoming_id)
+            source_up = get_upcoming_match_by_id(db, u_id)
+            if source_up and current_user.can_manage_team(source_up.team_id):
+                mark_upcoming_match_completed(db, u_id, match.id)
+
         return RedirectResponse(
             url=f"/matches/{match.id}",
             status_code=status.HTTP_303_SEE_OTHER,
         )
     except ValueError as exc:
         pref_team = int(form_data["team_id"]) if form_data["team_id"].isdigit() else None
+        raw_up = form_data.get("upcoming_id", "").strip()
+        source_upcoming = get_upcoming_match_by_id(db, int(raw_up)) if raw_up.isdigit() else None
+
         player_entries = get_players_for_match_form(
             db,
             preferred_team_id=pref_team,
@@ -241,13 +287,13 @@ async def create_match_submit(
                 "app_name": settings.APP_NAME,
                 "current_user": current_user,
                 "match": None,
+                "source_upcoming": source_upcoming,
                 "teams": teams,
                 "player_entries": player_entries,
                 "error": str(exc),
                 "form_data": form_data,
             },
         )
-
 
 @router.get("/{match_id}", response_class=HTMLResponse)
 def match_detail(

@@ -23,12 +23,23 @@
 {% else %}
 <form method="post" action="{{ '/matches/' ~ match.id ~ '/edit' if match else '/matches/new' }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+    <input type="hidden" name="upcoming_id" value="{{ form_data.get('upcoming_id', '') }}">
 
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
         <div>
             <h1 class="h4 fw-bold mb-1">{{ "Modifier le match" if match else "Enregistrer un match" }}</h1>
             <p class="text-muted small mb-0">Renseignez le score et cochez les joueurs ayant participé.</p>
         </div>
+        {% if source_upcoming %}
+        <div class="alert alert-info d-flex align-items-center gap-2 py-2 small mb-4" role="alert">
+            <i class="bi bi-info-circle-fill"></i>
+            <div>
+                Feuille pré-remplie depuis le match programmé du <strong>{{ source_upcoming.formatted_date_fr
+                }}</strong>. Les joueurs ayant confirmé leur présence sont cochés, mais vous pouvez ajuster librement la
+                liste avant d'enregistrer.
+            </div>
+        </div>
+        {% endif %}
     </div>
 
     {% if error %}
@@ -51,8 +62,9 @@
                     <select class="form-select" id="team_id" name="team_id" required>
                         <option value="">-- Sélectionner notre équipe --</option>
                         {% for t in teams %}
-                        <option value="{{ t.id }}" {% if form_data.get('team_id') == (t.id | string) %}selected{% endif %}>
-                            {{ t.name }}
+                        <option value="{{ t.id }}" {% if form_data.get(
+                        'team_id') == (t.id | string) %}selected{% endif %}>
+                        {{ t.name }}
                         </option>
                         {% endfor %}
                     </select>
@@ -63,13 +75,13 @@
                         Équipe adverse <span class="text-danger">*</span>
                     </label>
                     <input
-                        type="text"
-                        class="form-control"
-                        id="opponent_name"
-                        name="opponent_name"
-                        value="{{ form_data.get('opponent_name', '') }}"
-                        placeholder="Ex. FC Cocody, Sélection Marcory..."
-                        required
+                            type="text"
+                            class="form-control"
+                            id="opponent_name"
+                            name="opponent_name"
+                            value="{{ form_data.get('opponent_name', '') }}"
+                            placeholder="Ex. FC Cocody, Sélection Marcory..."
+                            required
                     >
                 </div>
 
@@ -79,13 +91,13 @@
                             Notre score <span class="text-danger">*</span>
                         </label>
                         <input
-                            type="number"
-                            min="0"
-                            class="form-control text-center fw-bold fs-5"
-                            id="team_score"
-                            name="team_score"
-                            value="{{ form_data.get('team_score', '0') }}"
-                            required
+                                type="number"
+                                min="0"
+                                class="form-control text-center fw-bold fs-5"
+                                id="team_score"
+                                name="team_score"
+                                value="{{ form_data.get('team_score', '0') }}"
+                                required
                         >
                     </div>
                     <div class="col-6">
@@ -93,13 +105,13 @@
                             Score adverse <span class="text-danger">*</span>
                         </label>
                         <input
-                            type="number"
-                            min="0"
-                            class="form-control text-center fw-bold fs-5"
-                            id="opponent_score"
-                            name="opponent_score"
-                            value="{{ form_data.get('opponent_score', '0') }}"
-                            required
+                                type="number"
+                                min="0"
+                                class="form-control text-center fw-bold fs-5"
+                                id="opponent_score"
+                                name="opponent_score"
+                                value="{{ form_data.get('opponent_score', '0') }}"
+                                required
                         >
                     </div>
                 </div>
@@ -109,35 +121,35 @@
                         Date du match <span class="text-danger">*</span>
                     </label>
                     <input
-                        type="date"
-                        class="form-control"
-                        id="match_date"
-                        name="match_date"
-                        value="{{ form_data.get('match_date', '') }}"
-                        required
+                            type="date"
+                            class="form-control"
+                            id="match_date"
+                            name="match_date"
+                            value="{{ form_data.get('match_date', '') }}"
+                            required
                     >
                 </div>
 
                 <div class="mb-3">
                     <label for="location" class="form-label fw-medium small">Terrain / Lieu (optionnel)</label>
                     <input
-                        type="text"
-                        class="form-control"
-                        id="location"
-                        name="location"
-                        value="{{ form_data.get('location', '') }}"
-                        placeholder="Ex. Complexe Agora, Terrain 2 Plateaux..."
+                            type="text"
+                            class="form-control"
+                            id="location"
+                            name="location"
+                            value="{{ form_data.get('location', '') }}"
+                            placeholder="Ex. Complexe Agora, Terrain 2 Plateaux..."
                     >
                 </div>
 
                 <div class="mb-0">
                     <label for="notes" class="form-label fw-medium small">Notes sur le match (optionnel)</label>
                     <textarea
-                        class="form-control"
-                        id="notes"
-                        name="notes"
-                        rows="2"
-                        placeholder="Faits marquants, arbitrage, météo..."
+                            class="form-control"
+                            id="notes"
+                            name="notes"
+                            rows="2"
+                            placeholder="Faits marquants, arbitrage, météo..."
                     >{{ form_data.get('notes', '') }}</textarea>
                 </div>
             </div>
@@ -148,7 +160,8 @@
             <div class="card-clean p-4">
                 <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
                     <div>
-                        <h2 class="h6 fw-bold mb-0"><i class="bi bi-people-fill text-success me-2"></i>Feuille de match</h2>
+                        <h2 class="h6 fw-bold mb-0"><i class="bi bi-people-fill text-success me-2"></i>Feuille de match
+                        </h2>
                         <p class="text-muted small mb-0">
                             Cochez les joueurs présents. Laissez les passes vides si elles sont inconnues.
                         </p>
@@ -158,50 +171,51 @@
                 {% if player_entries %}
                 <div class="mb-3">
                     <input
-                        type="search"
-                        id="sheet-player-filter"
-                        class="form-control form-control-sm"
-                        placeholder="Filtrer rapidement un joueur par nom..."
+                            type="search"
+                            id="sheet-player-filter"
+                            class="form-control form-control-sm"
+                            placeholder="Filtrer rapidement un joueur par nom..."
                     >
                 </div>
 
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0 small" id="match-sheet-table">
                         <thead class="table-light">
-                            <tr>
-                                <th style="width: 40px;">Présent</th>
-                                <th>Joueur</th>
-                                <th style="width: 95px;" class="text-center">Buts</th>
-                                <th style="width: 105px;" class="text-center">Passes (opt.)</th>
-                            </tr>
+                        <tr>
+                            <th style="width: 40px;">Présent</th>
+                            <th>Joueur</th>
+                            <th style="width: 95px;" class="text-center">Buts</th>
+                            <th style="width: 105px;" class="text-center">Passes (opt.)</th>
+                        </tr>
                         </thead>
                         <tbody>
-                            {% set p_map = form_data.get('participations', {}) %}
-                            {% for entry in player_entries %}
-                            {% set p = entry.player %}
-                            {% set p_state = p_map.get(p.id, {}) %}
-                            <tr class="player-sheet-row" data-player-name="{{ p.display_name | lower }} {{ p.full_identity | lower }}">
-                                <td class="text-center">
-                                    <input
+                        {% set p_map = form_data.get('participations', {}) %}
+                        {% for entry in player_entries %}
+                        {% set p = entry.player %}
+                        {% set p_state = p_map.get(p.id, {}) %}
+                        <tr class="player-sheet-row"
+                            data-player-name="{{ p.display_name | lower }} {{ p.full_identity | lower }}">
+                            <td class="text-center">
+                                <input
                                         class="form-check-input player-present-cb"
                                         type="checkbox"
                                         name="player_ids"
                                         value="{{ p.id }}"
                                         id="cb_player_{{ p.id }}"
                                         {% if p_state.get('selected') %}checked{% endif %}
-                                    >
-                                </td>
-                                <td>
-                                    <label for="cb_player_{{ p.id }}" class="d-block cursor-pointer mb-0">
-                                        <span class="fw-semibold text-dark">{{ p.display_name }}</span>
-                                        {% if entry.is_team_member %}
-                                        <span class="badge bg-success-subtle text-success ms-1">Effectif</span>
-                                        {% endif %}
-                                        <div class="text-muted" style="font-size: 0.75rem;">{{ p.position_label }}</div>
-                                    </label>
-                                </td>
-                                <td>
-                                    <input
+                                >
+                            </td>
+                            <td>
+                                <label for="cb_player_{{ p.id }}" class="d-block cursor-pointer mb-0">
+                                    <span class="fw-semibold text-dark">{{ p.display_name }}</span>
+                                    {% if entry.is_team_member %}
+                                    <span class="badge bg-success-subtle text-success ms-1">Effectif</span>
+                                    {% endif %}
+                                    <div class="text-muted" style="font-size: 0.75rem;">{{ p.position_label }}</div>
+                                </label>
+                            </td>
+                            <td>
+                                <input
                                         type="number"
                                         min="0"
                                         name="goals_{{ p.id }}"
@@ -209,10 +223,10 @@
                                         data-target-cb="cb_player_{{ p.id }}"
                                         value="{{ p_state.get('goals', 0) }}"
                                         aria-label="Buts de {{ p.display_name }}"
-                                    >
-                                </td>
-                                <td>
-                                    <input
+                                >
+                            </td>
+                            <td>
+                                <input
                                         type="number"
                                         min="0"
                                         name="assists_{{ p.id }}"
@@ -221,10 +235,10 @@
                                         value="{{ p_state.get('assists', '') }}"
                                         placeholder="—"
                                         aria-label="Passes décisives de {{ p.display_name }}"
-                                    >
-                                </td>
-                            </tr>
-                            {% endfor %}
+                                >
+                            </td>
+                        </tr>
+                        {% endfor %}
                         </tbody>
                     </table>
                 </div>
@@ -232,7 +246,8 @@
                 <div class="alert alert-light border small text-muted mb-0">
                     Aucun joueur actif enregistré dans ce périmètre.
                     {% if current_user.is_admin or current_user.is_captain %}
-                    <a href="/players/new" class="text-success fw-semibold text-decoration-none ms-1">Ajouter des joueurs</a>
+                    <a href="/players/new" class="text-success fw-semibold text-decoration-none ms-1">Ajouter des
+                        joueurs</a>
                     {% endif %}
                 </div>
                 {% endif %}
@@ -243,7 +258,8 @@
     <div class="d-flex justify-content-end gap-2 mt-4">
         <a href="{{ '/matches/' ~ match.id if match else '/matches' }}" class="btn btn-light border">Annuler</a>
         <button type="submit" class="btn btn-success fw-semibold px-4">
-            <i class="bi bi-check-lg me-1"></i> {{ "Enregistrer les modifications" if match else "Enregistrer le match" }}
+            <i class="bi bi-check-lg me-1"></i> {{ "Enregistrer les modifications" if match else "Enregistrer le match"
+            }}
         </button>
     </div>
 </form>
@@ -252,33 +268,33 @@
 
 {% block scripts %}
 <script>
-document.addEventListener("DOMContentLoaded", function () {
-    // Recherche instantanée dans la feuille de match
-    const filterInput = document.getElementById("sheet-player-filter");
-    if (filterInput) {
-        filterInput.addEventListener("input", function () {
-            const term = this.value.trim().toLowerCase();
-            document.querySelectorAll(".player-sheet-row").forEach(function (row) {
-                const name = row.getAttribute("data-player-name") || "";
-                row.style.display = name.includes(term) ? "" : "none";
+    document.addEventListener("DOMContentLoaded", function () {
+        // Recherche instantanée dans la feuille de match
+        const filterInput = document.getElementById("sheet-player-filter");
+        if (filterInput) {
+            filterInput.addEventListener("input", function () {
+                const term = this.value.trim().toLowerCase();
+                document.querySelectorAll(".player-sheet-row").forEach(function (row) {
+                    const name = row.getAttribute("data-player-name") || "";
+                    row.style.display = name.includes(term) ? "" : "none";
+                });
+            });
+        }
+
+        // Coche automatiquement le joueur dès qu'un but ou une passe est saisi
+        document.querySelectorAll(".stat-input").forEach(function (input) {
+            input.addEventListener("input", function () {
+                const cbId = this.getAttribute("data-target-cb");
+                const cb = document.getElementById(cbId);
+                if (!cb) return;
+                const raw = this.value.trim();
+                if (raw !== "" && Number(raw) > 0) {
+                    cb.checked = true;
+                } else if (this.name.startsWith("assists_") && raw !== "") {
+                    cb.checked = true;
+                }
             });
         });
-    }
-
-    // Coche automatiquement le joueur dès qu'un but ou une passe est saisi
-    document.querySelectorAll(".stat-input").forEach(function (input) {
-        input.addEventListener("input", function () {
-            const cbId = this.getAttribute("data-target-cb");
-            const cb = document.getElementById(cbId);
-            if (!cb) return;
-            const raw = this.value.trim();
-            if (raw !== "" && Number(raw) > 0) {
-                cb.checked = true;
-            } else if (this.name.startsWith("assists_") && raw !== "") {
-                cb.checked = true;
-            }
-        });
     });
-});
 </script>
 {% endblock %}

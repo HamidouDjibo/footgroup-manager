@@ -1,0 +1,184 @@
+{% if error %}
+<div class="alert alert-danger d-flex align-items-center gap-2 py-2 small mb-3" role="alert">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <div>{{ error }}</div>
+</div>
+{% endif %}
+
+<!-- Bloc réponse personnelle du joueur connecté -->
+{% if can_self_rsvp %}
+<div class="card-clean p-4 mb-4 border-start border-4 border-success">
+    <h2 class="h6 fw-bold mb-1">
+        <i class="bi bi-person-check-fill text-success me-2"></i>Ma présence pour ce match
+    </h2>
+    <p class="text-muted small mb-3">
+        Indique si tu joues, si tu viens supporter l'équipe (blessé / indisponible) ou si tu seras absent.
+    </p>
+
+    <form
+        method="post"
+        action="/upcoming/{{ upcoming.id }}/availability"
+        hx-post="/upcoming/{{ upcoming.id }}/availability"
+        hx-target="#availability-panel"
+        hx-swap="innerHTML"
+    >
+        <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+        <input type="hidden" name="player_id" value="{{ my_player_id }}">
+
+        <div class="mb-3">
+            <input
+                type="text"
+                name="note"
+                value="{{ my_note }}"
+                maxlength="160"
+                class="form-control form-control-sm"
+                placeholder="Motif ou précision optionnelle (ex. légère entorse, présent pour encourager...)"
+            >
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <button
+                type="submit"
+                name="status"
+                value="PLAYING"
+                class="btn btn-sm fw-semibold {{ 'btn-success' if my_status == 'PLAYING' else 'btn-outline-success' }}"
+            >
+                <i class="bi bi-check-circle-fill me-1"></i> Présent (Joueur)
+            </button>
+            <button
+                type="submit"
+                name="status"
+                value="SPECTATOR"
+                class="btn btn-sm fw-semibold {{ 'btn-info text-dark' if my_status == 'SPECTATOR' else 'btn-outline-info' }}"
+            >
+                <i class="bi bi-megaphone-fill me-1"></i> Spectateur / Supporter
+            </button>
+            <button
+                type="submit"
+                name="status"
+                value="ABSENT"
+                class="btn btn-sm fw-semibold {{ 'btn-danger' if my_status == 'ABSENT' else 'btn-outline-danger' }}"
+            >
+                <i class="bi bi-x-circle-fill me-1"></i> Absent
+            </button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<!-- Compteurs globaux -->
+<div class="row g-2 g-md-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card-clean p-3 text-center">
+            <div class="fs-4 fw-bold text-success">{{ overview.counts.PLAYING }}</div>
+            <div class="text-muted small">Joueurs présents</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card-clean p-3 text-center">
+            <div class="fs-4 fw-bold text-info-emphasis">{{ overview.counts.SPECTATOR }}</div>
+            <div class="text-muted small">Supporters</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card-clean p-3 text-center">
+            <div class="fs-4 fw-bold text-danger">{{ overview.counts.ABSENT }}</div>
+            <div class="text-muted small">Absents</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card-clean p-3 text-center">
+            <div class="fs-4 fw-bold text-secondary">{{ overview.counts.PENDING }}</div>
+            <div class="text-muted small">En attente</div>
+        </div>
+    </div>
+</div>
+
+<!-- Liste de l'effectif et pointage -->
+<div class="card-clean p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="h6 fw-bold mb-0">
+                <i class="bi bi-people-fill text-success me-2"></i>Disponibilités de l'effectif ({{ overview.counts.TOTAL }})
+            </h2>
+            {% if can_manage and upcoming.is_scheduled %}
+            <p class="text-muted small mb-0">
+                En tant que responsable, tu peux aussi pointer les joueurs ayant répondu hors application.
+            </p>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if overview.rows %}
+    <div class="list-group list-group-flush">
+        {% for row in overview.rows %}
+        {% set p = row.player %}
+        <div class="list-group-item px-0 py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                {% if p.photo_url %}
+                <img src="{{ p.photo_url }}" alt="" width="40" height="40" class="rounded-circle object-fit-cover border flex-shrink-0">
+                {% else %}
+                <span class="rounded-circle bg-success-subtle text-success fw-bold d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 40px; height: 40px; font-size: 0.85rem;">
+                    {{ p.initials }}
+                </span>
+                {% endif %}
+
+                <div class="min-w-0">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <a href="/players/{{ p.id }}" class="fw-semibold text-dark text-decoration-none">
+                            {{ p.display_name }}
+                        </a>
+                        {% if row.is_captain %}
+                        <span class="badge bg-warning text-dark">Capitaine</span>
+                        {% endif %}
+                    </div>
+                    <div class="text-muted small">
+                        {{ p.position_label }}
+                        {% if row.note %} · <span class="fst-italic text-dark">« {{ row.note }} »</span>{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                {% if row.status == 'PLAYING' %}
+                <span class="badge bg-success px-3 py-2">Présent (Joueur)</span>
+                {% elif row.status == 'SPECTATOR' %}
+                <span class="badge bg-info text-dark px-3 py-2">Spectateur / Supporter</span>
+                {% elif row.status == 'ABSENT' %}
+                <span class="badge bg-danger px-3 py-2">Absent</span>
+                {% else %}
+                <span class="badge text-bg-light border text-muted px-3 py-2">En attente</span>
+                {% endif %}
+
+                {% if can_manage and upcoming.is_scheduled %}
+                <form
+                    method="post"
+                    action="/upcoming/{{ upcoming.id }}/availability"
+                    hx-post="/upcoming/{{ upcoming.id }}/availability"
+                    hx-target="#availability-panel"
+                    hx-swap="innerHTML"
+                    class="btn-group btn-group-sm"
+                    role="group"
+                    aria-label="Pointer {{ p.display_name }}"
+                >
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+                    <input type="hidden" name="player_id" value="{{ p.id }}">
+                    <button type="submit" name="status" value="PLAYING" class="btn {{ 'btn-success' if row.status == 'PLAYING' else 'btn-outline-success' }}" title="Présent (Joueur)">
+                        <i class="bi bi-check-lg"></i>
+                    </button>
+                    <button type="submit" name="status" value="SPECTATOR" class="btn {{ 'btn-info text-dark' if row.status == 'SPECTATOR' else 'btn-outline-info' }}" title="Spectateur / Supporter">
+                        <i class="bi bi-megaphone"></i>
+                    </button>
+                    <button type="submit" name="status" value="ABSENT" class="btn {{ 'btn-danger' if row.status == 'ABSENT' else 'btn-outline-danger' }}" title="Absent">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-muted small mb-0">Aucun joueur actif n'est encore inscrit dans cette équipe.</p>
+    {% endif %}
+</div>
