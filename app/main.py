@@ -169,5 +169,3 @@ def home(
             "recent_transactions": recent_transactions,
         },
     )
-
-import os  # Erreur volontaire pour tester Ruff
