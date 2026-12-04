@@ -1,4 +1,5 @@
 from datetime import date
+
 from sqlalchemy import and_, case, func, select
 from sqlalchemy.orm import Session, joinedload
 
@@ -227,9 +228,7 @@ def get_players_contribution_summary(
         member_subq = select(TeamMember.player_id).where(TeamMember.team_id == team_id)
         stmt = stmt.where(Player.id.in_(member_subq))
     elif allowed_team_ids is not None:
-        member_subq = select(TeamMember.player_id).where(
-            TeamMember.team_id.in_(allowed_team_ids)
-        )
+        member_subq = select(TeamMember.player_id).where(TeamMember.team_id.in_(allowed_team_ids))
         stmt = stmt.where(Player.id.in_(member_subq))
 
     rows = db.execute(stmt).all()
@@ -324,9 +323,7 @@ def _validate_transaction_payload(
                 )
             )
             if not membership:
-                raise ValueError(
-                    f"{player.display_name} n'appartient pas à l'effectif de {team.name}."
-                )
+                raise ValueError(f"{player.display_name} n'appartient pas à l'effectif de {team.name}.")
 
 
 def create_transaction(

@@ -1,4 +1,5 @@
 from datetime import date
+
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -19,14 +20,10 @@ def list_players(
     if allowed_team_ids is not None and len(allowed_team_ids) == 0:
         return []
 
-    stmt = select(Player).options(
-        selectinload(Player.team_memberships).joinedload(TeamMember.team)
-    )
+    stmt = select(Player).options(selectinload(Player.team_memberships).joinedload(TeamMember.team))
 
     if allowed_team_ids is not None:
-        member_subq = select(TeamMember.player_id).where(
-            TeamMember.team_id.in_(allowed_team_ids)
-        )
+        member_subq = select(TeamMember.player_id).where(TeamMember.team_id.in_(allowed_team_ids))
         stmt = stmt.where(Player.id.in_(member_subq))
 
     if status_filter == "active":
@@ -62,23 +59,11 @@ def get_player_counts(
 
     team_filter = []
     if allowed_team_ids is not None:
-        member_subq = select(TeamMember.player_id).where(
-            TeamMember.team_id.in_(allowed_team_ids)
-        )
+        member_subq = select(TeamMember.player_id).where(TeamMember.team_id.in_(allowed_team_ids))
         team_filter.append(Player.id.in_(member_subq))
 
-    active_count = (
-        db.scalar(
-            select(func.count(Player.id)).where(Player.is_active.is_(True), *team_filter)
-        )
-        or 0
-    )
-    inactive_count = (
-        db.scalar(
-            select(func.count(Player.id)).where(Player.is_active.is_(False), *team_filter)
-        )
-        or 0
-    )
+    active_count = db.scalar(select(func.count(Player.id)).where(Player.is_active.is_(True), *team_filter)) or 0
+    inactive_count = db.scalar(select(func.count(Player.id)).where(Player.is_active.is_(False), *team_filter)) or 0
     return {
         "active": active_count,
         "inactive": inactive_count,
@@ -205,20 +190,20 @@ def toggle_player_active(db: Session, player: Player) -> Player:
 
 
 def delete_player(db: Session, player: Player) -> None:
-    match_count = db.scalar(
-        select(func.count(MatchParticipation.id)).where(MatchParticipation.player_id == player.id)
-    ) or 0
+    match_count = (
+        db.scalar(select(func.count(MatchParticipation.id)).where(MatchParticipation.player_id == player.id)) or 0
+    )
     if match_count > 0:
         raise ValueError(
-            "Impossible de supprimer ce joueur car il figure sur des feuilles de match. Utilisez plutôt le bouton « Archiver »."
+            "Impossible de supprimer ce joueur car il figure sur des feuilles de match. "
+            "Utilisez plutôt le bouton « Archiver »."
         )
 
-    tx_count = db.scalar(
-        select(func.count(CashTransaction.id)).where(CashTransaction.player_id == player.id)
-    ) or 0
+    tx_count = db.scalar(select(func.count(CashTransaction.id)).where(CashTransaction.player_id == player.id)) or 0
     if tx_count > 0:
         raise ValueError(
-            "Impossible de supprimer ce joueur car il possède des mouvements financiers enregistrés. Utilisez plutôt le bouton « Archiver »."
+            "Impossible de supprimer ce joueur car il possède des mouvements financiers enregistrés. "
+            "Utilisez plutôt le bouton « Archiver »."
         )
 
     if player.photo_path:

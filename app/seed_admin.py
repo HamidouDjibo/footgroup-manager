@@ -23,21 +23,15 @@ def ensure_initial_admin() -> None:
             None,
         )
         if not pwd_col:
-            raise RuntimeError(
-                f"Aucune colonne de mot de passe trouvée sur User : {sorted(user_columns)}"
-            )
+            raise RuntimeError(f"Aucune colonne de mot de passe trouvée sur User : {sorted(user_columns)}")
 
         hashed = hash_password(password)
 
-        existing_admin = db.scalar(
-            select(User).where(func.lower(User.username) == username.lower())
-        )
+        existing_admin = db.scalar(select(User).where(func.lower(User.username) == username.lower()))
         if existing_admin:
             setattr(existing_admin, pwd_col, hashed)
             db.commit()
-            print(
-                f"[seed_admin] Compte '{existing_admin.username}' déjà présent (mot de passe synchronisé)."
-            )
+            print(f"[seed_admin] Compte '{existing_admin.username}' déjà présent (mot de passe synchronisé).")
             return
 
         total_users = db.scalar(select(func.count(User.id))) or 0

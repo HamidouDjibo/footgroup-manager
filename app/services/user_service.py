@@ -6,7 +6,6 @@ from app.models.team import Team
 from app.models.user import (
     ROLE_ADMIN,
     ROLE_CAPTAIN,
-    ROLE_PLAYER,
     VALID_ROLES,
     User,
 )
@@ -80,9 +79,7 @@ def _validate_and_normalize_user_data(
         if existing_user is not None:
             stmt_player = stmt_player.where(User.id != existing_user.id)
         if db.scalar(stmt_player) is not None:
-            raise ValueError(
-                f"Le joueur « {player.display_name} » est déjà rattaché à un autre compte utilisateur."
-            )
+            raise ValueError(f"Le joueur « {player.display_name} » est déjà rattaché à un autre compte utilisateur.")
         resolved_player_id = player.id
 
     clean_full_name = full_name.strip() if full_name and full_name.strip() else None

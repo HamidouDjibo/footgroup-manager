@@ -1,4 +1,5 @@
 from datetime import date
+
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import or_, select
@@ -51,20 +52,14 @@ def _get_selectable_players_with_teams(
     if allowed_team_ids is not None and len(allowed_team_ids) == 0:
         return []
 
-    stmt = (
-        select(Player)
-        .options(selectinload(Player.team_memberships))
-        .order_by(Player.display_name.asc())
-    )
+    stmt = select(Player).options(selectinload(Player.team_memberships)).order_by(Player.display_name.asc())
     if include_player_id:
         stmt = stmt.where(or_(Player.is_active.is_(True), Player.id == include_player_id))
     else:
         stmt = stmt.where(Player.is_active.is_(True))
 
     if allowed_team_ids is not None:
-        member_subq = select(TeamMember.player_id).where(
-            TeamMember.team_id.in_(allowed_team_ids)
-        )
+        member_subq = select(TeamMember.player_id).where(TeamMember.team_id.in_(allowed_team_ids))
         if include_player_id:
             stmt = stmt.where(or_(Player.id.in_(member_subq), Player.id == include_player_id))
         else:

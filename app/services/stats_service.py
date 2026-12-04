@@ -66,11 +66,7 @@ def get_player_stats(
 
 def get_team_stats(db: Session, team_id: int) -> dict:
     """Calcule le bilan collectif et les derniers résultats d'une équipe."""
-    stmt = (
-        select(Match)
-        .where(Match.team_id == team_id)
-        .order_by(Match.match_date.desc(), Match.id.desc())
-    )
+    stmt = select(Match).where(Match.team_id == team_id).order_by(Match.match_date.desc(), Match.id.desc())
     matches = list(db.scalars(stmt).all())
 
     played = len(matches)
@@ -132,9 +128,7 @@ def get_player_leaderboard(
             func.count(MatchParticipation.id).label("matches_played"),
             func.coalesce(func.sum(MatchParticipation.goals), 0).label("goals"),
             func.coalesce(func.sum(MatchParticipation.assists), 0).label("assists"),
-            func.count(
-                case((MatchParticipation.assists.is_not(None), 1))
-            ).label("known_assists_count"),
+            func.count(case((MatchParticipation.assists.is_not(None), 1))).label("known_assists_count"),
         )
         .join(MatchParticipation, MatchParticipation.player_id == Player.id)
         .join(Match, Match.id == MatchParticipation.match_id)

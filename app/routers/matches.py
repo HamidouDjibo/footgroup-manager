@@ -76,6 +76,7 @@ def _extract_match_form_payload(form) -> tuple[dict, list[dict]]:
     }
     return form_data, participations_input
 
+
 @router.get("", response_class=HTMLResponse)
 def matches_list(
     request: Request,
@@ -129,9 +130,7 @@ def new_match_form(
     db: Session = Depends(get_db),
 ):
     if not _can_create_match(current_user):
-        raise PermissionDeniedException(
-            "Seul l'administrateur ou un capitaine peut enregistrer un match."
-        )
+        raise PermissionDeniedException("Seul l'administrateur ou un capitaine peut enregistrer un match.")
 
     teams = list_teams(db, allowed_team_ids=current_user.writable_team_ids)
     default_team_id: int | None = None
@@ -207,9 +206,7 @@ async def create_match_submit(
     db: Session = Depends(get_db),
 ):
     if not _can_create_match(current_user):
-        raise PermissionDeniedException(
-            "Seul l'administrateur ou un capitaine peut enregistrer un match."
-        )
+        raise PermissionDeniedException("Seul l'administrateur ou un capitaine peut enregistrer un match.")
 
     form = await request.form()
     teams = list_teams(db, allowed_team_ids=current_user.writable_team_ids)
@@ -294,6 +291,7 @@ async def create_match_submit(
                 "form_data": form_data,
             },
         )
+
 
 @router.get("/{match_id}", response_class=HTMLResponse)
 def match_detail(

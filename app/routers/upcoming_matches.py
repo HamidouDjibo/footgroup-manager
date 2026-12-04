@@ -35,25 +35,21 @@ def _can_schedule_match(user: User) -> bool:
     return user.is_admin or (user.is_captain and user.managed_team_id is not None)
 
 
-def _build_detail_context(request: Request, db: Session, current_user: User, upcoming, error: str | None = None) -> dict:
+def _build_detail_context(
+    request: Request, db: Session, current_user: User, upcoming, error: str | None = None
+) -> dict:
     overview = build_availability_overview(db, upcoming)
     can_manage = current_user.can_manage_team(upcoming.team_id)
 
     my_player_id = current_user.player_id
-    can_self_rsvp = (
-        upcoming.is_scheduled
-        and my_player_id is not None
-        and my_player_id in overview["by_player"]
-    )
+    can_self_rsvp = upcoming.is_scheduled and my_player_id is not None and my_player_id in overview["by_player"]
     my_status = (
         overview["by_player"][my_player_id]["status"]
         if my_player_id and my_player_id in overview["by_player"]
         else "PENDING"
     )
     my_note = (
-        overview["by_player"][my_player_id]["note"]
-        if my_player_id and my_player_id in overview["by_player"]
-        else ""
+        overview["by_player"][my_player_id]["note"] if my_player_id and my_player_id in overview["by_player"] else ""
     )
 
     return {
@@ -138,9 +134,7 @@ def new_upcoming_form(
     db: Session = Depends(get_db),
 ):
     if not _can_schedule_match(current_user):
-        raise PermissionDeniedException(
-            "Seul l'administrateur ou un capitaine peut programmer un match à venir."
-        )
+        raise PermissionDeniedException("Seul l'administrateur ou un capitaine peut programmer un match à venir.")
 
     teams = list_teams(db, allowed_team_ids=current_user.writable_team_ids)
     default_team_id: int | None = None
@@ -182,9 +176,7 @@ async def create_upcoming_submit(
     db: Session = Depends(get_db),
 ):
     if not _can_schedule_match(current_user):
-        raise PermissionDeniedException(
-            "Seul l'administrateur ou un capitaine peut programmer un match à venir."
-        )
+        raise PermissionDeniedException("Seul l'administrateur ou un capitaine peut programmer un match à venir.")
 
     form = await request.form()
     teams = list_teams(db, allowed_team_ids=current_user.writable_team_ids)
@@ -392,9 +384,7 @@ async def update_availability_submit(
 
     target_player_id = int(raw_player_id) if raw_player_id.isdigit() else current_user.player_id
     if target_player_id is None:
-        raise PermissionDeniedException(
-            "Votre compte utilisateur n'est rattaché à aucune fiche joueur."
-        )
+        raise PermissionDeniedException("Votre compte utilisateur n'est rattaché à aucune fiche joueur.")
 
     # Un joueur standard ne peut modifier que sa propre disponibilité ;
     # un Admin ou le Capitaine de l'équipe peut pointer n'importe quel membre.
@@ -403,9 +393,7 @@ async def update_availability_submit(
 
     overview_before = build_availability_overview(db, upcoming)
     if target_player_id not in overview_before["by_player"]:
-        raise PermissionDeniedException(
-            "Ce joueur ne fait pas partie de l'effectif de cette équipe."
-        )
+        raise PermissionDeniedException("Ce joueur ne fait pas partie de l'effectif de cette équipe.")
 
     error_msg: str | None = None
     try:

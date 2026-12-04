@@ -1,4 +1,5 @@
 from pathlib import Path
+
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -30,9 +31,9 @@ class Settings(BaseSettings):
             return value
         url = value.strip()
         if url.startswith("postgres://"):
-            return "postgresql+psycopg://" + url[len("postgres://"):]
+            return "postgresql+psycopg://" + url[len("postgres://") :]
         if url.startswith("postgresql://"):
-            return "postgresql+psycopg://" + url[len("postgresql://"):]
+            return "postgresql+psycopg://" + url[len("postgresql://") :]
         return url
 
 

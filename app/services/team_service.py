@@ -11,11 +11,7 @@ def list_teams(db: Session, allowed_team_ids: set[int] | None = None) -> list[Te
     if allowed_team_ids is not None and len(allowed_team_ids) == 0:
         return []
 
-    stmt = (
-        select(Team)
-        .options(selectinload(Team.members).joinedload(TeamMember.player))
-        .order_by(Team.name.asc())
-    )
+    stmt = select(Team).options(selectinload(Team.members).joinedload(TeamMember.player)).order_by(Team.name.asc())
     if allowed_team_ids is not None:
         stmt = stmt.where(Team.id.in_(allowed_team_ids))
 
@@ -23,11 +19,7 @@ def list_teams(db: Session, allowed_team_ids: set[int] | None = None) -> list[Te
 
 
 def get_team_by_id(db: Session, team_id: int) -> Team | None:
-    stmt = (
-        select(Team)
-        .where(Team.id == team_id)
-        .options(selectinload(Team.members).joinedload(TeamMember.player))
-    )
+    stmt = select(Team).where(Team.id == team_id).options(selectinload(Team.members).joinedload(TeamMember.player))
     return db.scalar(stmt)
 
 
@@ -60,9 +52,7 @@ def create_team(
     if not clean_name:
         raise ValueError("Le nom de l'équipe est obligatoire.")
 
-    duplicate = db.scalar(
-        select(Team).where(func.lower(Team.name) == clean_name.lower())
-    )
+    duplicate = db.scalar(select(Team).where(func.lower(Team.name) == clean_name.lower()))
     if duplicate:
         raise ValueError("Une équipe portant ce nom existe déjà.")
 
@@ -166,21 +156,13 @@ def remove_player_from_team(db: Session, team_id: int, player_id: int) -> None:
 
 
 def delete_team(db: Session, team: Team) -> None:
-    match_count = db.scalar(
-        select(func.count(Match.id)).where(Match.team_id == team.id)
-    ) or 0
+    match_count = db.scalar(select(func.count(Match.id)).where(Match.team_id == team.id)) or 0
     if match_count > 0:
-        raise ValueError(
-            "Impossible de supprimer cette équipe car elle possède un historique de matchs enregistrés."
-        )
+        raise ValueError("Impossible de supprimer cette équipe car elle possède un historique de matchs enregistrés.")
 
-    tx_count = db.scalar(
-        select(func.count(CashTransaction.id)).where(CashTransaction.team_id == team.id)
-    ) or 0
+    tx_count = db.scalar(select(func.count(CashTransaction.id)).where(CashTransaction.team_id == team.id)) or 0
     if tx_count > 0:
-        raise ValueError(
-            "Impossible de supprimer cette équipe car elle possède des mouvements de caisse enregistrés."
-        )
+        raise ValueError("Impossible de supprimer cette équipe car elle possède des mouvements de caisse enregistrés.")
 
     db.delete(team)
     db.commit()

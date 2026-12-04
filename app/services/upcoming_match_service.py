@@ -1,8 +1,8 @@
 from datetime import date
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
-from app.models.player import Player
 from app.models.team import TeamMember
 from app.models.upcoming_match import (
     AVAILABILITY_LABELS,
@@ -23,9 +23,7 @@ def list_upcoming_matches(
 
     stmt = select(UpcomingMatch).options(
         joinedload(UpcomingMatch.team),
-        joinedload(UpcomingMatch.availabilities).joinedload(
-            UpcomingMatchAvailability.player
-        ),
+        joinedload(UpcomingMatch.availabilities).joinedload(UpcomingMatchAvailability.player),
     )
 
     if allowed_team_ids is not None:
@@ -55,9 +53,7 @@ def get_upcoming_match_by_id(db: Session, upcoming_id: int) -> UpcomingMatch | N
         select(UpcomingMatch)
         .options(
             joinedload(UpcomingMatch.team),
-            joinedload(UpcomingMatch.availabilities).joinedload(
-                UpcomingMatchAvailability.player
-            ),
+            joinedload(UpcomingMatch.availabilities).joinedload(UpcomingMatchAvailability.player),
         )
         .where(UpcomingMatch.id == upcoming_id)
     )
@@ -176,15 +172,11 @@ def build_availability_overview(db: Session, upcoming: UpcomingMatch) -> dict:
     ainsi que les compteurs par statut.
     """
     members_stmt = (
-        select(TeamMember)
-        .options(joinedload(TeamMember.player))
-        .where(TeamMember.team_id == upcoming.team_id)
+        select(TeamMember).options(joinedload(TeamMember.player)).where(TeamMember.team_id == upcoming.team_id)
     )
     members = list(db.scalars(members_stmt).unique().all())
 
-    avail_by_player: dict[int, UpcomingMatchAvailability] = {
-        a.player_id: a for a in upcoming.availabilities
-    }
+    avail_by_player: dict[int, UpcomingMatchAvailability] = {a.player_id: a for a in upcoming.availabilities}
 
     rows_by_player_id: dict[int, dict] = {}
     for m in members:

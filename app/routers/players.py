@@ -1,4 +1,5 @@
 from urllib.parse import quote
+
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
@@ -98,9 +99,7 @@ def new_player_form(
     current_user: User = Depends(get_current_user),
 ):
     if not _can_create_player(current_user):
-        raise PermissionDeniedException(
-            "Seul l'administrateur ou un capitaine d'équipe peut créer une fiche joueur."
-        )
+        raise PermissionDeniedException("Seul l'administrateur ou un capitaine d'équipe peut créer une fiche joueur.")
 
     return templates.TemplateResponse(
         request=request,
@@ -137,9 +136,7 @@ async def create_player_submit(
     db: Session = Depends(get_db),
 ):
     if not _can_create_player(current_user):
-        raise PermissionDeniedException(
-            "Seul l'administrateur ou un capitaine d'équipe peut créer une fiche joueur."
-        )
+        raise PermissionDeniedException("Seul l'administrateur ou un capitaine d'équipe peut créer une fiche joueur.")
 
     saved_photo_name: str | None = None
     try:
@@ -219,9 +216,7 @@ def player_detail(
     allowed_ids = current_user.readable_team_ids
     is_own_profile = current_user.player_id == player.id
     if not current_user.is_admin and not is_own_profile and not player.belongs_to_any_team(allowed_ids):
-        raise PermissionDeniedException(
-            "Vous n'avez pas accès à la fiche d'un joueur extérieur à votre équipe."
-        )
+        raise PermissionDeniedException("Vous n'avez pas accès à la fiche d'un joueur extérieur à votre équipe.")
 
     stats = get_player_stats(db, player.id, allowed_team_ids=allowed_ids)
     finance_summary = get_player_finance_summary(db, player.id, allowed_team_ids=allowed_ids)
@@ -254,9 +249,7 @@ def edit_player_form(
     if not player:
         raise HTTPException(status_code=404, detail="Joueur introuvable.")
     if not _can_edit_player(current_user, player):
-        raise PermissionDeniedException(
-            "Vous n'êtes pas autorisé à modifier la fiche de ce joueur."
-        )
+        raise PermissionDeniedException("Vous n'êtes pas autorisé à modifier la fiche de ce joueur.")
 
     return templates.TemplateResponse(
         request=request,
@@ -298,9 +291,7 @@ async def edit_player_submit(
     if not player:
         raise HTTPException(status_code=404, detail="Joueur introuvable.")
     if not _can_edit_player(current_user, player):
-        raise PermissionDeniedException(
-            "Vous n'êtes pas autorisé à modifier la fiche de ce joueur."
-        )
+        raise PermissionDeniedException("Vous n'êtes pas autorisé à modifier la fiche de ce joueur.")
 
     new_photo_name: str | None = None
     try:
@@ -371,9 +362,7 @@ def player_toggle_active(
     if not player:
         raise HTTPException(status_code=404, detail="Joueur introuvable.")
     if not _can_edit_player(current_user, player):
-        raise PermissionDeniedException(
-            "Vous n'êtes pas autorisé à archiver ou réactiver ce joueur."
-        )
+        raise PermissionDeniedException("Vous n'êtes pas autorisé à archiver ou réactiver ce joueur.")
 
     toggle_player_active(db, player)
     return RedirectResponse(

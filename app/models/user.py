@@ -1,10 +1,8 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from datetime import datetime, timezone
-
 
 from app.database import Base
 
@@ -21,9 +19,7 @@ VALID_ROLES = {ROLE_ADMIN, ROLE_CAPTAIN, ROLE_PLAYER}
 
 class User(Base):
     __tablename__ = "users"
-    __table_args__ = (
-        UniqueConstraint("player_id", name="uq_users_player_id"),
-    )
+    __table_args__ = (UniqueConstraint("player_id", name="uq_users_player_id"),)
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     username: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)
@@ -44,7 +40,7 @@ class User(Base):
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         server_default=func.now(),
         nullable=False,
     )

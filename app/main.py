@@ -17,6 +17,7 @@ from app.dependencies import (
     get_current_user,
 )
 from app.models.user import User
+from app.routers import auth, finance, matches, players, teams, upcoming_matches, users
 from app.services.finance_service import (
     get_cash_summary,
     get_teams_cash_summary,
@@ -26,12 +27,11 @@ from app.services.match_service import list_matches
 from app.services.player_service import get_player_counts
 from app.services.stats_service import get_global_match_summary, get_player_leaderboard
 from app.services.team_service import list_teams
-from app.templating import templates
-from app.routers import auth, finance, matches, players, teams, upcoming_matches, users
 from app.services.upcoming_match_service import (
     get_upcoming_counts_summary,
     list_upcoming_matches,
 )
+from app.templating import templates
 
 APP_DIR = Path(__file__).resolve().parent
 
@@ -114,16 +114,10 @@ def home(
     db: Session = Depends(get_db),
 ):
     db.execute(text("SELECT 1"))
-    db_label = (
-        "SQLite (Local)"
-        if settings.DATABASE_URL.startswith("sqlite")
-        else "PostgreSQL (Serveur)"
-    )
+    db_label = "SQLite (Local)" if settings.DATABASE_URL.startswith("sqlite") else "PostgreSQL (Serveur)"
 
     allowed_ids = current_user.readable_team_ids
-    can_write_any = current_user.is_admin or (
-        current_user.is_captain and current_user.managed_team_id is not None
-    )
+    can_write_any = current_user.is_admin or (current_user.is_captain and current_user.managed_team_id is not None)
 
     player_counts = get_player_counts(db, allowed_team_ids=allowed_ids)
     teams = list_teams(db, allowed_team_ids=allowed_ids)

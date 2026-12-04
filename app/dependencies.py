@@ -41,9 +41,7 @@ def require_roles(*allowed_roles: str):
 
     def role_checker(current_user: User = Depends(get_current_user)) -> User:
         if current_user.role not in allowed_roles:
-            raise PermissionDeniedException(
-                "Vous n'avez pas les permissions nécessaires pour cette action."
-            )
+            raise PermissionDeniedException("Vous n'avez pas les permissions nécessaires pour cette action.")
         return current_user
 
     return role_checker
@@ -52,18 +50,14 @@ def require_roles(*allowed_roles: str):
 def require_admin(current_user: User = Depends(get_current_user)) -> User:
     """Réserve l'accès à l'administrateur du groupe."""
     if current_user.role != ROLE_ADMIN:
-        raise PermissionDeniedException(
-            "Cette section est réservée à l'administrateur du groupe."
-        )
+        raise PermissionDeniedException("Cette section est réservée à l'administrateur du groupe.")
     return current_user
 
 
 def assert_can_read_team(user: User, team_id: int | None) -> None:
     """Vérifie que l'utilisateur a le droit de consulter les données de cette équipe."""
     if not user.can_read_team(team_id):
-        raise PermissionDeniedException(
-            "Vous n'avez pas accès aux informations de cette équipe."
-        )
+        raise PermissionDeniedException("Vous n'avez pas accès aux informations de cette équipe.")
 
 
 def assert_can_manage_team(user: User, team_id: int | None) -> None:

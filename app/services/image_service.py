@@ -1,5 +1,6 @@
 import io
 import uuid
+
 from fastapi import UploadFile
 from PIL import Image, ImageOps, UnidentifiedImageError
 

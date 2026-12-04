@@ -1,4 +1,5 @@
 from datetime import date
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
@@ -81,11 +82,7 @@ def get_players_for_match_form(
     """
     existing_ids = {p.player_id for p in existing_match.participations} if existing_match else set()
 
-    stmt = (
-        select(Player)
-        .options(selectinload(Player.team_memberships))
-        .order_by(Player.display_name.asc())
-    )
+    stmt = select(Player).options(selectinload(Player.team_memberships)).order_by(Player.display_name.asc())
     all_players = list(db.scalars(stmt).all())
 
     entries: list[dict] = []
@@ -93,11 +90,7 @@ def get_players_for_match_form(
         if not player.is_active and player.id not in existing_ids:
             continue
         team_ids = {tm.team_id for tm in player.team_memberships}
-        if (
-            allowed_team_ids is not None
-            and player.id not in existing_ids
-            and not (team_ids & allowed_team_ids)
-        ):
+        if allowed_team_ids is not None and player.id not in existing_ids and not (team_ids & allowed_team_ids):
             continue
 
         is_team_member = preferred_team_id in team_ids if preferred_team_id else False
@@ -172,12 +165,14 @@ def validate_and_build_participations(
 
     if total_goals > team_score:
         raise ValueError(
-            f"Incohérence détectée : le total des buts attribués ({total_goals}) dépasse le score de l'équipe ({team_score})."
+            f"Incohérence détectée : le total des buts attribués ({total_goals}) "
+            f"dépasse le score de l'équipe ({team_score})."
         )
 
     if total_assists > team_score:
         raise ValueError(
-            f"Incohérence détectée : le total des passes décisives ({total_assists}) dépasse le score de l'équipe ({team_score})."
+            f"Incohérence détectée : le total des passes décisives ({total_assists}) "
+            f"dépasse le score de l'équipe ({team_score})."
         )
 
     return built

@@ -153,9 +153,7 @@ def test_players_write_permissions(client, db_session: Session, rbac_env):
         )
         assert resp.status_code == 303
 
-        created_player = db_session.scalar(
-            select(Player).where(Player.display_name == "Recrue Alpha")
-        )
+        created_player = db_session.scalar(select(Player).where(Player.display_name == "Recrue Alpha"))
         assert created_player is not None
         membership = db_session.scalar(
             select(TeamMember).where(

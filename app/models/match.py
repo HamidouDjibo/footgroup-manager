@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
@@ -41,7 +41,7 @@ class Match(Base):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         nullable=False,
     )
 
@@ -70,9 +70,7 @@ class Match(Base):
 
 class MatchParticipation(Base):
     __tablename__ = "match_participations"
-    __table_args__ = (
-        UniqueConstraint("match_id", "player_id", name="uq_match_player"),
-    )
+    __table_args__ = (UniqueConstraint("match_id", "player_id", name="uq_match_player"),)
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     match_id: Mapped[int] = mapped_column(

@@ -1,0 +1,21 @@
+[tool.ruff]
+target-version = "py313"
+line-length = 120
+exclude = [
+    ".venv",
+    ".pytest_cache",
+    "alembic/versions",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",   # Erreurs de style (pycodestyle)
+    "W",   # Avertissements de style
+    "F",   # Imports inutilisés, variables non définies (pyflakes)
+    "I",   # Tri automatique des imports (isort)
+    "B",   # Pièges courants en Python (bugbear)
+    "UP",  # Syntaxe Python moderne (pyupgrade)
+]
+ignore = [
+    "B008",  # Indispensable pour FastAPI : Depends(...) dans les paramètres de route
+]

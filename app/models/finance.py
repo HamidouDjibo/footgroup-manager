@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text
@@ -36,9 +36,7 @@ CATEGORY_LABELS = dict(ALL_CATEGORIES)
 
 class CashTransaction(Base):
     __tablename__ = "cash_transactions"
-    __table_args__ = (
-        CheckConstraint("amount_fcfa > 0", name="ck_cash_transaction_amount_positive"),
-    )
+    __table_args__ = (CheckConstraint("amount_fcfa > 0", name="ck_cash_transaction_amount_positive"),)
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     team_id: Mapped[int] = mapped_column(
@@ -62,7 +60,7 @@ class CashTransaction(Base):
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         nullable=False,
     )
 
