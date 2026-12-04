@@ -3,20 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ page_title ~ " — " if page_title else "" }}{{ app_name | default("FootGroup Manager") }}</title>
+    <title>{{ page_title ~ " — " if page_title else "" }}{{ app_name | default("BabiFoot Manager") }}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="/static/css/style.css" rel="stylesheet">
 </head>
 <body>
+{% set brand_parts = (app_name | default("BabiFoot Manager")).split(" ", 1) %}
+
 <!-- Barre latérale Desktop -->
 <aside class="sidebar-desktop d-none d-lg-flex flex-column justify-content-between p-3 text-white">
     <div>
-        <a href="/" class="d-flex align-items-center gap-2 text-white text-decoration-none px-2 py-2 mb-3">
-            <span class="badge bg-success p-2 rounded-3"><i class="bi bi-trophy-fill fs-5"></i></span>
-            <div>
-                <div class="fw-bold lh-sm">{{ app_name | default("FootGroup Manager") }}</div>
-                <div class="text-secondary" style="font-size: 0.72rem;">Gestion Sportive & Caisse</div>
+        <a href="/" class="brand-lockup px-2 py-2 mb-3">
+            <span class="brand-emblem">
+                <i class="bi bi-trophy-fill"></i>
+            </span>
+            <div class="min-w-0">
+                <div class="brand-wordmark text-truncate">
+                    <span class="brand-main">{{ brand_parts[0] }}</span>{% if brand_parts|length > 1 %} <span class="brand-accent">{{ brand_parts[1] }}</span>{% endif %}
+                </div>
+                <div class="brand-tagline">Club · Matchs · Caisse</div>
             </div>
         </a>
 
@@ -71,9 +77,13 @@
 
 <!-- En-tête Mobile -->
 <header class="d-lg-none bg-white border-bottom px-3 py-2 sticky-top d-flex justify-content-between align-items-center">
-    <a href="/" class="d-flex align-items-center gap-2 text-dark text-decoration-none fw-bold">
-        <span class="badge bg-success p-1"><i class="bi bi-trophy-fill"></i></span>
-        <span>{{ app_name | default("FootGroup Manager") }}</span>
+    <a href="/" class="brand-lockup">
+        <span class="brand-emblem brand-emblem-sm">
+            <i class="bi bi-trophy-fill"></i>
+        </span>
+        <span class="brand-wordmark" style="font-size: 0.98rem;">
+            <span class="brand-main">{{ brand_parts[0] }}</span>{% if brand_parts|length > 1 %} <span class="brand-accent">{{ brand_parts[1] }}</span>{% endif %}
+        </span>
     </a>
     <div class="d-flex align-items-center gap-2">
         {% if current_user and current_user.is_admin %}

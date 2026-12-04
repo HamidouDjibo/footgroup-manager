@@ -180,3 +180,73 @@ a.text-decoration-none > div.border.rounded-3:hover {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* ==========================================================================
+   Identité visuelle & Typographie du nom de l'application
+   ========================================================================== */
+
+.brand-lockup {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    text-decoration: none;
+}
+
+.brand-emblem {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #10b981 0%, #047857 100%);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.brand-lockup:hover .brand-emblem {
+    transform: rotate(-4deg) scale(1.04);
+    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.45);
+}
+
+.brand-emblem-sm {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    font-size: 0.92rem;
+}
+
+.brand-wordmark {
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    font-size: 1.05rem;
+}
+
+.sidebar-desktop .brand-main {
+    color: #ffffff;
+}
+
+.sidebar-desktop .brand-accent {
+    color: #34d399;
+}
+
+header .brand-main {
+    color: #0f172a;
+}
+
+header .brand-accent {
+    color: #059669;
+}
+
+.brand-tagline {
+    font-size: 0.67rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+    margin-top: 2px;
+}
