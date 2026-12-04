@@ -7,7 +7,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
-    APP_NAME: str = "FootGroup Manager"
+    APP_NAME: str = "BabiFoot Manager"
     ENVIRONMENT: str = "development"
     SECRET_KEY: str = "change-me-in-production-with-a-long-random-string"
     DATABASE_URL: str = f"sqlite:///{BASE_DIR / 'footgroup.db'}"
