@@ -9,6 +9,7 @@ from app.database import get_db
 from app.dependencies import (
     PermissionDeniedException,
     get_current_user,
+    get_effective_team_ids,
     require_admin,
     validate_csrf,
 )
@@ -55,7 +56,7 @@ def players_list(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    allowed_ids = current_user.readable_team_ids
+    allowed_ids = get_effective_team_ids(request, current_user)
     players = list_players(
         db,
         search=q,

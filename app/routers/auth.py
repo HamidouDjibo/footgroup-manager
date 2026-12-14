@@ -1,10 +1,12 @@
 from fastapi import APIRouter, Depends, Form, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
 from app.dependencies import validate_csrf
+from app.models.team import Team
 from app.services.auth_service import authenticate_user
 from app.templating import templates
 
@@ -51,6 +53,14 @@ def login_submit(
     # Régénère la session après connexion pour prévenir la fixation de session
     request.session.clear()
     request.session["user_id"] = user.id
+    # Pré-sélectionne la 1re équipe à la connexion si l'utilisateur gère plusieurs équipes
+    readable_ids = user.readable_team_ids
+    team_stmt = select(Team).order_by(Team.name.asc())
+    if readable_ids is not None:
+        team_stmt = team_stmt.where(Team.id.in_(readable_ids))
+    user_teams = list(db.scalars(team_stmt).all())
+    if len(user_teams) >= 2:
+        request.session["active_team_id"] = user_teams[0].id
     return RedirectResponse(url="/", status_code=status.HTTP_303_SEE_OTHER)
 
 

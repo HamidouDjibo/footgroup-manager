@@ -20,11 +20,39 @@
             </span>
             <div class="min-w-0">
                 <div class="brand-wordmark text-truncate">
-                    <span class="brand-main">{{ brand_parts[0] }}</span>{% if brand_parts|length > 1 %} <span class="brand-accent">{{ brand_parts[1] }}</span>{% endif %}
+                    <span class="brand-main">{{ brand_parts[0] }}</span>{% if brand_parts|length > 1 %} <span
+                        class="brand-accent">{{ brand_parts[1] }}</span>{% endif %}
                 </div>
                 <div class="brand-tagline">Club · Matchs · Caisse</div>
             </div>
         </a>
+        {% set switcher = get_team_switcher(request) %}
+        {% if switcher %}
+        <form method="post" action="/context/team" class="px-2 mb-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+            <input type="hidden" name="next_url" value="{{ request.url.path }}">
+            <label for="desktop-team-switcher" class="form-label text-secondary mb-1"
+                   style="font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em;">
+                <i class="bi bi-funnel-fill me-1"></i> Équipe affichée
+            </label>
+            <select
+                    id="desktop-team-switcher"
+                    name="team_id"
+                    class="form-select form-select-sm bg-dark text-white border-secondary"
+                    onchange="this.form.submit()"
+            >
+                {% for t in switcher.teams %}
+                <option value="{{ t.id }}" {% if switcher.active== t.id %}selected{% endif %}>
+                    {{ t.name }}
+                </option>
+                {% endfor %}
+                <option value="all" {% if switcher.active==
+                'all' %}selected{% endif %}>
+                Toutes les équipes ({{ switcher.teams|length }})
+                </option>
+            </select>
+        </form>
+        {% endif %}
 
         <nav class="nav flex-column">
             <a href="/" class="nav-link {{ 'active' if active_nav == 'dashboard' else '' }}">
@@ -82,9 +110,33 @@
             <i class="bi bi-trophy-fill"></i>
         </span>
         <span class="brand-wordmark" style="font-size: 0.98rem;">
-            <span class="brand-main">{{ brand_parts[0] }}</span>{% if brand_parts|length > 1 %} <span class="brand-accent">{{ brand_parts[1] }}</span>{% endif %}
+            <span class="brand-main">{{ brand_parts[0] }}</span>{% if brand_parts|length > 1 %} <span
+                class="brand-accent">{{ brand_parts[1] }}</span>{% endif %}
         </span>
     </a>
+    {% set switcher = get_team_switcher(request) %}
+    {% if switcher %}
+    <form method="post" action="/context/team" class="m-0 mx-1" style="max-width: 145px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+        <input type="hidden" name="next_url" value="{{ request.url.path }}">
+        <select
+                name="team_id"
+                aria-label="Équipe affichée"
+                class="form-select form-select-sm fw-semibold text-success border-success-subtle"
+                onchange="this.form.submit()"
+        >
+            {% for t in switcher.teams %}
+            <option value="{{ t.id }}" {% if switcher.active== t.id %}selected{% endif %}>
+                {{ t.name }}
+            </option>
+            {% endfor %}
+            <option value="all" {% if switcher.active==
+            'all' %}selected{% endif %}>
+            Toutes ({{ switcher.teams|length }})
+            </option>
+        </select>
+    </form>
+    {% endif %}
     <div class="d-flex align-items-center gap-2">
         {% if current_user and current_user.is_admin %}
         <a href="/users" class="btn btn-outline-secondary btn-sm" title="Utilisateurs & Rôles">
