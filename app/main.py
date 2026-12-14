@@ -15,9 +15,10 @@ from app.dependencies import (
     NotAuthenticatedException,
     PermissionDeniedException,
     get_current_user,
+    get_effective_team_ids,
 )
 from app.models.user import User
-from app.routers import auth, finance, matches, players, teams, upcoming_matches, users
+from app.routers import auth, context, finance, matches, players, teams, upcoming_matches, users
 from app.services.finance_service import (
     get_cash_summary,
     get_teams_cash_summary,
@@ -98,6 +99,7 @@ app.include_router(matches.router)
 app.include_router(upcoming_matches.router)
 app.include_router(finance.router)
 app.include_router(users.router)
+app.include_router(context.router)
 
 
 @app.get("/health", tags=["Système"])
@@ -116,7 +118,7 @@ def home(
     db.execute(text("SELECT 1"))
     db_label = "SQLite (Local)" if settings.DATABASE_URL.startswith("sqlite") else "PostgreSQL (Serveur)"
 
-    allowed_ids = current_user.readable_team_ids
+    allowed_ids = get_effective_team_ids(request, current_user)
     can_write_any = current_user.is_admin or (current_user.is_captain and current_user.managed_team_id is not None)
 
     player_counts = get_player_counts(db, allowed_team_ids=allowed_ids)

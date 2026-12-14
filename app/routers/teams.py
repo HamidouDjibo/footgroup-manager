@@ -10,6 +10,7 @@ from app.dependencies import (
     assert_can_manage_team,
     assert_can_read_team,
     get_current_user,
+    get_effective_team_ids,
     require_admin,
     validate_csrf,
 )
@@ -40,7 +41,7 @@ def teams_list(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    teams = list_teams(db, allowed_team_ids=current_user.readable_team_ids)
+    teams = list_teams(db, allowed_team_ids=get_effective_team_ids(request, current_user))
     return templates.TemplateResponse(
         request=request,
         name="teams/list.html",

@@ -11,6 +11,7 @@ from app.dependencies import (
     assert_can_manage_team,
     assert_can_read_team,
     get_current_user,
+    get_effective_team_ids,
     validate_csrf,
 )
 from app.models.user import User
@@ -86,7 +87,7 @@ def matches_list(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    allowed_ids = current_user.readable_team_ids
+    allowed_ids = get_effective_team_ids(request, current_user)
     parsed_team_id = int(team_id) if team_id.strip().isdigit() else None
     if parsed_team_id is not None:
         assert_can_read_team(current_user, parsed_team_id)

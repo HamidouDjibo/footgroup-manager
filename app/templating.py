@@ -19,5 +19,11 @@ def get_csrf_token(request: Request) -> str:
     return token
 
 
+def get_team_switcher(request: Request) -> dict | None:
+    """Récupère l'état du sélecteur d'équipe préparé par get_current_user."""
+    return getattr(request.state, "team_switcher", None)
+
+
 templates.env.globals["csrf_token"] = get_csrf_token
+templates.env.globals["get_team_switcher"] = get_team_switcher
 templates.env.filters["fcfa"] = format_fcfa
